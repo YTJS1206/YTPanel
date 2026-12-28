@@ -1,9 +1,9 @@
 name: YTPanel
 version: ${version}
 main: net.ytpanel.folia_26_1_2.Main
-description: A Minecraft server management panel
+description: YTPanel
 author: NriotHrreion
-website: https://opanel.cn
+website: https://github.com/YTJS1206/YTPanel
 api-version: '${minecraft_version}'
 folia-supported: true
 

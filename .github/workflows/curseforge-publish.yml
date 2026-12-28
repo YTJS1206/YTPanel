@@ -34,7 +34,7 @@ jobs:
     - name: Download release assets
       uses: robinraju/release-downloader@v1
       with:
-        repository: "opanel-mc/ytpanel"
+        repository: "YTJS1206/YTPanel"
         tag: ${{ steps.release_info.outputs.tag_name }}
         fileName: "*.jar"
         tarBall: false

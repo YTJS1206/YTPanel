@@ -37,7 +37,7 @@ publishing {
             pom {
                 name = 'YTPanel API'
                 description = 'Public API for developing YTPanel extensions'
-                url = 'https://github.com/opanel-mc/ytpanel'
+                url = 'https://github.com/YTJS1206/YTPanel'
 
                 licenses {
                     license {
@@ -51,14 +51,14 @@ publishing {
                     developer {
                         name = 'YTPanel Project'
                         organization = 'YTPanel Project'
-                        organizationUrl = 'https://github.com/opanel-mc'
+                        organizationUrl = 'https://github.com/YTJS1206'
                     }
                 }
 
                 scm {
-                    connection = 'scm:git:https://github.com/opanel-mc/ytpanel.git'
-                    developerConnection = 'scm:git:ssh://git@github.com/opanel-mc/ytpanel.git'
-                    url = 'https://github.com/opanel-mc/ytpanel'
+                    connection = 'scm:git:https://github.com/YTJS1206/YTPanel.git'
+                    developerConnection = 'scm:git:ssh://git@github.com/YTJS1206/YTPanel.git'
+                    url = 'https://github.com/YTJS1206/YTPanel'
                 }
             }
         }

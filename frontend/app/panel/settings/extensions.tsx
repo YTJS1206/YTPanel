@@ -370,7 +370,7 @@ export function Extensions() {
           id="extensions.footer.description"
           args={[
             <Link
-              href="https://opanel.cn/docs/extension"
+              href="https://github.com/YTJS1206/YTPanel/blob/main/.agents/skills/ytpanel-extension-dev/SKILL.md"
               target="_blank"
               rel="noopener noreferrer"
               key={0}>

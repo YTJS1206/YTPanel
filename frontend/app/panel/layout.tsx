@@ -3,7 +3,6 @@
 import type { APIResponse, ExtensionPage, ExtensionPagesResponse, ServerEntry, ServersResponse, VersionResponse } from "@/lib/types";
 import { useCallback, useEffect, useState } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
-import { Bulletin } from "@/components/bulletin";
 import {
   SidebarInset,
   SidebarProvider
@@ -138,7 +137,6 @@ export default function PanelLayout({
             <SidebarInset className="min-w-0" suppressHydrationWarning>
               {mounted ? children : <></>}
             </SidebarInset>
-            <Bulletin enabled={authenticated}/>
           </ExtensionsContext>
         </VersionContext>
       </ServersContext>

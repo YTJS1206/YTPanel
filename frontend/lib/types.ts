@@ -369,7 +369,7 @@ export interface ActivityResponse {
   activities: ActivityData[]
 }
 
-/** `https://api.github.com/repos/opanel-mc/ytpanel/releases` */
+/** `https://api.github.com/repos/YTJS1206/YTPanel/releases` */
 export type GithubReleaseResponse = {
   id: number
   tag_name: string

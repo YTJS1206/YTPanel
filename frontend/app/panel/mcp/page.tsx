@@ -26,7 +26,8 @@ const mcpConfigJsonTemplate = `{
     "ytpanel": {
       "command": "npx",
       "args": [
-        "opanel-mcp@latest",
+        "-y",
+        "github:YTJS1206/YTPanel-MCP",
         "--server", "{0}",
         "--token", "{1}"
       ]

@@ -25,7 +25,6 @@
   "restart-alert.description": "지금 또는 나중에 서버를 재시작하여 변경 사항을 적용할 수 있습니다. 지금 재시작하시겠습니까?",
   "restart-alert.action": "재시작",
 
-  "bulletin.dismiss": "확인",
 
   "about": "정보",
   "about.title": "정보",
@@ -51,7 +50,7 @@
   "about.footer.docs": "YTPanel 문서",
 
   "login": "로그인",
-  "login.title": "Minecraft 서버 관리 패널",
+  "login.title": "YTPanel",
   "login.form.title": "YTPanel 로그인",
   "login.form.description": "YTPanel 패널에 로그인하려면 액세스 키가 필요합니다",
   "login.form.input.label": "액세스 키",

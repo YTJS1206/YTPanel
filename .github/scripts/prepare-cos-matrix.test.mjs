@@ -35,7 +35,7 @@ function prepareMatrix(t, {
     env: {
       ...process.env,
       RELEASE_ASSETS_DIR: assetsDir,
-      RELEASE_REPOSITORY: "opanel-mc/ytpanel",
+      RELEASE_REPOSITORY: "YTJS1206/YTPanel",
       RELEASE_TAG: tag,
       RELEASE_CARGO_METADATA: metadataFile,
       GITHUB_OUTPUT: outputFile,
@@ -78,7 +78,7 @@ test("combines release JARs with five correctly named Pumpkin build artifacts", 
   const jars = uploads.filter(({ source }) => source === "release");
   assert.equal(jars.length, 2);
   for(const jar of jars) {
-    assert.equal(jar.downloadUrl, `https://github.com/opanel-mc/ytpanel/releases/download/v2.3.0/${jar.asset}`);
+    assert.equal(jar.downloadUrl, `https://github.com/YTJS1206/YTPanel/releases/download/v2.3.0/${jar.asset}`);
   }
 });
 
@@ -89,7 +89,7 @@ test("preserves prerelease and build metadata versions with or without a v tag p
     assert.equal(result.status, 0, result.stderr);
     const uploads = JSON.parse(result.outputs.matrix).include;
     assert(uploads.some(({ asset }) => asset === `ytpanel-pumpkin-x86_64-pc-windows-msvc-build-${version}.dll`));
-    assert.equal(uploads[0].downloadUrl, `https://github.com/opanel-mc/ytpanel/releases/download/${encodeURIComponent(tag)}/${encodeURIComponent(uploads[0].asset)}`);
+    assert.equal(uploads[0].downloadUrl, `https://github.com/YTJS1206/YTPanel/releases/download/${encodeURIComponent(tag)}/${encodeURIComponent(uploads[0].asset)}`);
   }
 });
 

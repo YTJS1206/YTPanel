@@ -25,7 +25,6 @@
   "restart-alert.description": "Vous pouvez choisir de redémarrer le serveur maintenant ou plus tard pour appliquer les modifications. Voulez-vous redémarrer maintenant ?",
   "restart-alert.action": "Redémarrer",
 
-  "bulletin.dismiss": "Compris",
 
   "about": "À propos",
   "about.title": "À propos",
@@ -51,7 +50,7 @@
   "about.footer.docs": "Documentation d'YTPanel",
 
   "login": "Connexion",
-  "login.title": "Panneau de gestion de serveur Minecraft",
+  "login.title": "YTPanel",
   "login.form.title": "Connexion à YTPanel",
   "login.form.description": "Vous avez besoin d'une clé d'accès pour vous connecter au panneau YTPanel",
   "login.form.input.label": "Clé d'accès",

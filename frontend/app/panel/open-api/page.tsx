@@ -147,11 +147,11 @@ export default function OpenAPI() {
             id="open-api.hint"
             args={[
               <Link
-                href="https://opanel.cn"
+                href="https://github.com/YTJS1206/YTPanel"
                 target="_blank"
                 rel="noopener noreferrer"
                 key={0}>
-                opanel.cn
+                YTPanel
               </Link>
             ]}/>
           <div className="mb-3 px-1 flex justify-between items-center gap-2">

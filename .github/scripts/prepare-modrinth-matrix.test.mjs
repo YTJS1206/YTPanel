@@ -13,7 +13,7 @@ const supportedVersions = {
   folia: { "26.1.2": ["26.1.2"] },
 };
 
-function prepareMatrix(t, assets, versionOverrides = {}) {
+function prepareMatrix(t, assets, versionOverrides = {}, { localVersionList = false } = {}) {
   const tempRoot = path.resolve(tmpdir());
   const root = fs.mkdtempSync(path.join(tempRoot, "ytpanel-modrinth-matrix-"));
   t.after(() => {
@@ -38,6 +38,14 @@ function prepareMatrix(t, assets, versionOverrides = {}) {
     const version = versionOverrides[target] ?? "2.2.14";
     fs.writeFileSync(path.join(root, `ytpanel-${target}-build-${version}.jar`), "fixture");
   }
+  const supportedVersionListUrl = (() => {
+    if(!localVersionList) {
+      return `data:application/json,${encodeURIComponent(JSON.stringify(supportedVersions))}`;
+    }
+    const file = path.join(root, "supported-version-list.json");
+    fs.writeFileSync(file, JSON.stringify(supportedVersions));
+    return file;
+  })();
 
   const result = spawnSync(process.execPath, [script], {
     encoding: "utf8",
@@ -45,15 +53,21 @@ function prepareMatrix(t, assets, versionOverrides = {}) {
       ...process.env,
       RELEASE_SOURCE_DIR: source,
       RELEASE_ASSETS_DIR: root,
-      RELEASE_REPOSITORY: "opanel-mc/ytpanel",
+      RELEASE_REPOSITORY: "YTJS1206/YTPanel",
       RELEASE_TAG: "v2.2.14",
-      SUPPORTED_VERSION_LIST_URL: `data:application/json,${encodeURIComponent(JSON.stringify(supportedVersions))}`,
+      SUPPORTED_VERSION_LIST_URL: supportedVersionListUrl,
       GITHUB_OUTPUT: output,
     },
   });
   const matrix = fs.existsSync(output) ? JSON.parse(fs.readFileSync(output, "utf8").slice("matrix=".length)) : null;
   return { ...result, matrix };
 }
+
+test("reads the supported version list from a local file", (t) => {
+  const result = prepareMatrix(t, ["fabric-26.1", "folia-26.1.2"], {}, { localVersionList: true });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.matrix.include.map(({ buildVersion }) => buildVersion), ["26.1", "26.1.2"]);
+});
 
 test("a backport only requires listed modules present in the release source", (t) => {
   const result = prepareMatrix(t, ["fabric-26.1", "folia-26.1.2"]);

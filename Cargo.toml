@@ -2,7 +2,7 @@
 name = "ytpanel-pumpkin"
 version.workspace = true
 edition = "2024"
-description = "A Minecraft server management panel"
+description = "YTPanel"
 authors = ["NriotHrreion"]
 
 [workspace.package]

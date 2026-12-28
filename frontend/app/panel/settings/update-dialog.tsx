@@ -30,7 +30,7 @@ function preprocessMarkdown(markdown: string): string {
   // Github username
   markdown = markdown.replace(/@([\w-_]+)/g, (match, username) => `**[${match}](https://github.com/${username})**`);
   // Issue reference
-  markdown = markdown.replace(/#(\d+)/g, (match, issueId) => `[${match}](https://github.com/opanel-mc/ytpanel/issues/${issueId})`);
+  markdown = markdown.replace(/#(\d+)/g, (match, issueId) => `[${match}](https://github.com/YTJS1206/YTPanel/issues/${issueId})`);
 
   return markdown;
 }
@@ -133,7 +133,7 @@ export function UpdateDialog({
           <div className="space-x-2">
             {hasNewUpdate && (
               <Button className="ml-auto" asChild>
-                <Link href="https://dist.opanel.cn" target="_blank" rel="noopener noreferrer">
+                <Link href="https://github.com/YTJS1206/YTPanel/releases" target="_blank" rel="noopener noreferrer">
                   {$("settings.update.download-update")}
                   <SquareArrowOutUpRight className="!size-3"/>
                 </Link>

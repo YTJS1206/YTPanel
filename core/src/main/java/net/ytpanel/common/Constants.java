@@ -7,12 +7,12 @@ public class Constants {
 
     public static final String ABOUT_INFO = """
             §8===========================================
-            §r §6§lYTPanel§r - §fA Minecraft server management panel
+            §r §6§lYTPanel§r
 
             §r§7Version: §r%s
             §r§7Author: §rNriotHrreion
-            §r§7Website: §r§nhttps://opanel.cn
-            §r§7Source Code: §r§nhttps://github.com/opanel-mc/ytpanel
+            §r§7Website: §r§nhttps://github.com/YTJS1206/YTPanel
+            §r§7Source Code: §r§nhttps://github.com/YTJS1206/YTPanel
             §r§7License: §cGPL-3.0
             §8===========================================""".formatted(YTPanel.VERSION);
 

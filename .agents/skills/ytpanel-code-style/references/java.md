@@ -30,8 +30,8 @@
 | 主动执行操作 | 动词加对象 | `scheduleNextExecution`、`cancelPendingExecution`、`cleanupDownload` |
 | 查不到就抛错 | `requireXxx` | `getTask` 可返回 `null`，`requireScheduledTask` 要求运行时对象存在 |
 
-- 相近的布尔方法要能分别回答不同的问题。[`YTPanelSave` 的三个状态](https://github.com/opanel-mc/ytpanel/pull/691#issuecomment-7688339349)中，`isPrimaryWorld()` 判断它是否为当前主世界，`isLoaded()` 判断存档是否包含已加载的世界，`isSelected()` 判断下次启动是否选用它。
-- 名字体现值的角色。定时器捕获的 `revision` 与实例当前的 `currentRevision` 比较，执行中的 `snapshot` 与可更新的 `task` 分开。地图的[取样接口叫 `Sampler`](https://github.com/opanel-mc/ytpanel/pull/693#discussion_r4941324320)，同类型参数用 [`blockSampler` 和 `biomeSampler`](https://github.com/opanel-mc/ytpanel/pull/693#discussion_r4941329465) 区分用途。
+- 相近的布尔方法要能分别回答不同的问题。`YTPanelSave` 的三个状态中，`isPrimaryWorld()` 判断它是否为当前主世界，`isLoaded()` 判断存档是否包含已加载的世界，`isSelected()` 判断下次启动是否选用它。
+- 名字体现值的角色。定时器捕获的 `revision` 与实例当前的 `currentRevision` 比较，执行中的 `snapshot` 与可更新的 `task` 分开。地图的取样接口叫 `Sampler`，同类型参数用 `blockSampler` 和 `biomeSampler` 区分用途。
 - **同一操作只保留一条核心写入路径。** `setTaskEnabled` 等入口只处理各自的参数与提前返回，剩下的校验、保存、更新运行状态交给 `updateTask`。参数可省略时用重载传入默认值，构造器用 `this(...)` 委托。
 - **小判断就地写。** 仅包一层 `if(started)`、转发一次调用或返回一个中间值的私有方法，优先内联。只调用一次但封装了独立步骤、复杂计算或资源生命周期的逻辑仍可单独命名。多个调用方确实共享同一规则时提取，例如 `validateTask`、`sendBodyValidationError`。
 
@@ -39,7 +39,7 @@
 
 - 4 空格缩进，左花括号同行。写 `if(...)`、`for(Type item : items)`、`while(...)`、`switch(...)`、`synchronized(lock)`、`try(...)` 和 `} catch (IOException e) {`。
 - 简单守卫与返回值同行，如 `if(liveSurface != null) return liveSurface;`。多条语句加花括号。把取参数、校验、执行、返回结果分成小段，段间空一行。一次遍历中需要跳过、替换或累积时优先普通循环，简单映射或校验可沿用 Stream。
-- 短表达式能清晰写在一行就保持单行。过长时从最外层左括号后换行，右括号单独对齐，再在内部按层次展开。多行参数各占一行。[长条件逐行展开](https://github.com/opanel-mc/ytpanel/pull/691#discussion_r4909191900)，续行以 `&&` 或 `||` 开头。[长三元表达式](https://github.com/opanel-mc/ytpanel/pull/686/commits/c8d0184bc8838fb45c8f0d0911e5c255c517500d)用括号包住，条件、`?`、`:` 分行。
+- 短表达式能清晰写在一行就保持单行。过长时从最外层左括号后换行，右括号单独对齐，再在内部按层次展开。多行参数各占一行。长条件逐行展开，续行以 `&&` 或 `||` 开头。长三元表达式用括号包住，条件、`?`、`:` 分行。
 
 ```java
 if(
@@ -81,7 +81,7 @@ reqBody = ctx.bodyValidator(TileListRequestType.class)
 
 | 变化 | 放置方式 |
 | --- | --- |
-| 平台无关的游戏操作 | 在 `common/YTPanel*.java` 定义契约。能用已有能力实现统一行为时考虑 `default`，如 `YTPanelInventory.getItem`。跨层传递[位置等有明确语义的值对象](https://github.com/opanel-mc/ytpanel/pull/599/commits/35bebfea27e86ca8da3fa5d13ca1eb78a5bda8aa)，在输出时再调用 `YTPanelPlayerPosition.serialize()`。 |
+| 平台无关的游戏操作 | 在 `common/YTPanel*.java` 定义契约。能用已有能力实现统一行为时考虑 `default`，如 `YTPanelInventory.getItem`。跨层传递位置等有明确语义的值对象，在输出时再调用 `YTPanelPlayerPosition.serialize()`。 |
 | 只有部分实现支持的能力 | 先看 `common/features/`。例如 `ControlController` 用 `server instanceof CodeOfConductFeature codeOfConductFeature` 取得能力，不支持时按现有接口返回错误。 |
 | 同平台多版本一致的流程 | 放到已有 `BaseFabric*`、`BaseForge*`、`BaseNeo*`、`BasePaper*`。只有子类需要提供的差异点才声明为 `protected abstract`，如 `keyOfCount()`、`keyOfNBT()`。 |
 | 游戏 API、映射、标签类型或线程模型不同 | 留在具体版本类。允许在不同版本重复少量直接调用，避免为消除表面重复而引入通用读值器、反射层或在 `core` 堆版本判断。 |
@@ -122,12 +122,12 @@ reqBody = ctx.bodyValidator(TileListRequestType.class)
 
 ## 事件与 WebSocket
 
-- 游戏行为优先从[原生事件](https://github.com/opanel-mc/ytpanel/pull/611#pullrequestreview-6110207180)获取。聊天由[平台 Listener 采集、Server 发送](https://github.com/opanel-mc/ytpanel/pull/673/commits/677a158ef193d8b591ce4803278e62427cb2133b)，不依赖前端解析终端日志。玩家移动可按平台采样，共用 `utils/PlayerPositionTracker` 判断变化，再用 `EventManager.get().emit(...)` 发出事件。Paper 可全局轮询，Folia 的 `FoliaListener` 按玩家调度。
+- 游戏行为优先从原生事件获取。聊天由平台 Listener 采集、Server 发送，不依赖前端解析终端日志。玩家移动可按平台采样，共用 `utils/PlayerPositionTracker` 判断变化，再用 `EventManager.get().emit(...)` 发出事件。Paper 可全局轮询，Folia 的 `FoliaListener` 按玩家调度。
 - 端点继承 `BaseEndpoint`。在端点内定义 `private static class XxxPacket<D> extends Packet<D>`，包名集中为字符串常量，固定载荷可用私有 `record`。已有端点能承载时直接增加包类型，例如 `PlayersEndpoint` 收到 `fetch-ping` 后，用 `ping` 包返回在线玩家 UUID 到延迟值的映射。
-- 在 `onConnect` 内用 `subscribe(ctx.session, ...)` 注册当前会话的处理逻辑。单个请求的结果回复给该会话，所有订阅者都要看到的变化才 `broadcast`。初始快照和增量更新分开，避免为单个功能[另设发布队列和消息编号](https://github.com/opanel-mc/ytpanel/pull/673/commits/2468d27b0fb3f79a7407d2382a3af94e4fa83d0e)。
+- 在 `onConnect` 内用 `subscribe(ctx.session, ...)` 注册当前会话的处理逻辑。单个请求的结果回复给该会话，所有订阅者都要看到的变化才 `broadcast`。初始快照和增量更新分开，避免为单个功能另设发布队列和消息编号。
 - 全局事件监听器保留同一个 `Consumer` 引用，构造时 `on`，`onShutdown` 时 `off`。端点自己创建的定时器也在关闭时停止。参照 `ChatEndpoint` 和 `PlayersEndpoint`，锁内复制共享数据，锁外发送。变更包名、字段或编码时核对 `frontend/lib/ws/` 和对应页面。
 
 ## 公开的 Java 扩展 API
 
-- `api/src/main/java/cn/ytpanel/api/` 放公开接口、值对象、事件和异常。沿用[英文 Javadoc](https://github.com/opanel-mc/ytpanel/pull/607#issuecomment-7237969555)，说明参数、返回值、异常、线程限制及快照语义。面板内部事件按需开放。
+- `api/src/main/java/cn/ytpanel/api/` 放公开接口、值对象、事件和异常。沿用英文 Javadoc，说明参数、返回值、异常、线程限制及快照语义。面板内部事件按需开放。
 - 实现放 `extension/api/`。以 `TasksAPI` 和 `ExtensionTasksAPI` 为例，先校验参数，再用 `ExtensionContext.call` 或 `run` 调用已有逻辑，返回 `ScheduledTaskInfo` 等不可变快照。公开查询按接口约定返回 `Optional`，不要把内部可变对象或平台类型暴露给扩展。

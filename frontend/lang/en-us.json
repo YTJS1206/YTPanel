@@ -25,7 +25,6 @@
   "restart-alert.description": "You can restart now or later to apply changes. Restart the server now?",
   "restart-alert.action": "Restart",
 
-  "bulletin.dismiss": "Got it",
 
   "about": "About",
   "about.title": "About",
@@ -51,7 +50,7 @@
   "about.footer.docs": "Docs",
 
   "login": "Login",
-  "login.title": "Minecraft Server Management Panel",
+  "login.title": "YTPanel",
   "login.form.title": "Login to YTPanel",
   "login.form.description": "You need an access key to log in to the YTPanel dashboard.",
   "login.form.input.label": "Access Key",

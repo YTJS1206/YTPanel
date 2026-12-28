@@ -14,7 +14,3 @@ export const copyrightInfo = "Copyright © YTPanel Project 2026";
 export const serverType = platformIdToServerType(
   import.meta.env.VITE_YTPANEL_TARGET.split("-")[0]
 );
-/**
- * Default base URL of YTPanel bulletin service
- */
-export const defaultBulletinBaseUrl = "https://data.opanel.cn/v2";

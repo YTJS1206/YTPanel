@@ -358,7 +358,7 @@ export function TaskForm({
                   args={[<><kbd>ctrl</kbd>+<kbd>S</kbd></>]}
                   className="inline-block max-sm:hidden"/>
               </span>
-              <Link href="https://opanel.cn/wiki/task-command" target="_blank" className="ml-auto">
+              <Link href="https://github.com/YTJS1206/YTPanel" target="_blank" className="ml-auto">
                 {$("tasks.form.commands.description2")}
               </Link>
             </FieldDescription>

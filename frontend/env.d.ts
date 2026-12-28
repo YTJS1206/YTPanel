@@ -23,7 +23,6 @@ declare module "virtual:textures" {
 interface ImportMetaEnv {
   readonly VITE_YTPANEL_VERSION: string
   readonly VITE_YTPANEL_TARGET: string
-  readonly VITE_BULLETIN_BASE_URL?: string
 }
 
 interface ImportMeta {

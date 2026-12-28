@@ -5,12 +5,12 @@
 <br>
 <br>
 
-[![CI](https://img.shields.io/github/actions/workflow/status/opanel-mc/ytpanel/ci.yml)](https://github.com/opanel-mc/ytpanel/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/YTJS1206/YTPanel/ci.yml)](https://github.com/YTJS1206/YTPanel/actions/workflows/ci.yml)
 [![LICENSE](https://img.shields.io/badge/license-GPL_3.0-blue.svg "LICENSE")](./LICENSE)
 [![Discord](https://img.shields.io/discord/1498964171331604572?logo=discord&logoColor=fff&color=5865f2&label=discord)](https://discord.gg/agFxufTMqC)
-[![Stars](https://img.shields.io/github/stars/opanel-mc/ytpanel.svg?label=Stars)](https://github.com/opanel-mc/ytpanel/stargazers)
+[![Stars](https://img.shields.io/github/stars/YTJS1206/YTPanel.svg?label=Stars)](https://github.com/YTJS1206/YTPanel/stargazers)
 
-> A Minecraft server management panel
+> YTPanel
 
 English | [中文](README-zh.md)
 
@@ -33,7 +33,7 @@ The features of YTPanel include:
 - Server terminal that can directly send messages or execute commands from the web panel.
 - Builtin real-time map viewer.
 - Server logs manager and viewer.
-- MCP Server: You can use your AI agent (e.g. Claude Code, OpenClaw) to manage your server via [YTPanel MCP](https://github.com/opanel-mc/opanel-mcp).
+- MCP Server: You can use your AI agent (e.g. Claude Code, OpenClaw) to manage your server via [YTPanel MCP](https://github.com/YTJS1206/YTPanel-MCP).
 - Open API: You can configure YTPanel Open API to show real-time server status and statistics on the official website of your server.
 
 ### Supported Languages
@@ -42,7 +42,7 @@ Chinese (including Simplified, Traditional, Cantonese), English, Japanese, Frenc
 
 ## Usage
 
-Read the [Quick Start](https://opanel.cn/docs/quick-start) to get started.
+Read the [Quick Start](https://github.com/YTJS1206/YTPanel) to get started.
 
 ### Multi-server
 
@@ -65,19 +65,19 @@ Open the server switcher at the top of the sidebar of a Java-based YTPanel panel
 
 ## Extensions
 
-YTPanel extensions can extend YTPanel without modifying its core by adding custom backend APIs, panel pages, and event listeners. Read the [Extension Development Guide](https://opanel.cn/docs/extension) to get started.
+YTPanel extensions can extend YTPanel without modifying its core by adding custom backend APIs, panel pages, and event listeners. Read the [Extension Development Guide](https://github.com/YTJS1206/YTPanel/blob/main/.agents/skills/ytpanel-extension-dev/SKILL.md) to get started.
 
 ### Develop with AI Agents
 
 If you want to use an AI agent to quickly develop an YTPanel extension, you can install the [Agent Skill](https://agentskills.io/home) provided by YTPanel.
 
 ```shell
-npx skills add opanel-mc/ytpanel
+npx skills add YTJS1206/YTPanel
 ```
 
 ## Contributing
 
-See [Contributing Guidelines](https://opanel.cn/docs/contributing) for more information.
+See [Contributing Guidelines](https://github.com/YTJS1206/YTPanel/blob/main/CONTRIBUTING.md) for more information.
 
 See [Building YTPanel](./BUILDING.md) for target-specific Gradle builds, frontend
 environment variables, and standalone Pumpkin builds.
@@ -85,10 +85,6 @@ environment variables, and standalone Pumpkin builds.
 ## Friend Links
 
 [<img src="./images/friends/rainyun.png" width="300"/>](https://rainyun.com/ytpanel_)
-
-## Star History
-
-[![Star History](https://api.star-history.com/chart?repos=opanel-mc/ytpanel&type=date&legend=top-left&sealed_token=WGOOH6Aj_imV2YyQlr8o89vo7neQvl34-NzvZO2xplwkkWLdJM1KCZ79qnoqaXUyXMg-WvSNA70ul2l63dObZdz7Vmp1oXnIe3AJlfjIHe30ioBRtOF0VxdDl61P0clf0I5Ij_YZ4YnYw_MGIIwz4crUiSnfL3c3Rk-3OL1uaMAJ45sfcGNCRolnkqU3)](https://www.star-history.com/?type=date&legend=top-left&repos=opanel-mc%2Fytpanel)
 
 ## License
 

@@ -1,16 +1,16 @@
 modLoader="javafml"
 loaderVersion="[1,)"
 license="GPL-3.0"
-issueTrackerURL="https://github.com/opanel-mc/ytpanel/issues"
+issueTrackerURL="https://github.com/YTJS1206/YTPanel/issues"
 [[mods]]
 modId="ytpanel"
 version="${mod_version}"
 displayName="YTPanel"
-displayURL="https://opanel.cn"
+displayURL="https://github.com/YTJS1206/YTPanel"
 logoFile= "icon.png"
 authors="NriotHrreion"
 description='''
-A Minecraft server management panel
+YTPanel
 '''
 
 [[dependencies.ytpanel]]

@@ -25,7 +25,6 @@
   "restart-alert.description": "你可以選擇現在或稍後重啓伺服器並套用更改，確定現在重啓伺服器嗎？",
   "restart-alert.action": "重啓",
 
-  "bulletin.dismiss": "我知道了",
 
   "about": "關於",
   "about.title": "關於",
@@ -51,7 +50,7 @@
   "about.footer.docs": "YTPanel文檔",
 
   "login": "登入",
-  "login.title": "Minecraft 伺服器管理面板",
+  "login.title": "YTPanel",
   "login.form.title": "登入 YTPanel",
   "login.form.description": "你需要訪問密鑰先可以登入YTPanel面板",
   "login.form.input.label": "訪問密鑰",

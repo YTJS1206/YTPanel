@@ -25,7 +25,6 @@
   "restart-alert.description": "你可以选择现在或稍后重启服务器并应用更改，确定现在重启服务器吗？",
   "restart-alert.action": "重启",
 
-  "bulletin.dismiss": "我知道了",
 
   "about": "关于",
   "about.title": "关于",
@@ -51,7 +50,7 @@
   "about.footer.docs": "YTPanel文档",
 
   "login": "登录",
-  "login.title": "Minecraft 服务器管理面板",
+  "login.title": "YTPanel",
   "login.form.title": "登录到 YTPanel",
   "login.form.description": "你需要访问密钥才可以登录到YTPanel面板",
   "login.form.input.label": "访问密钥",

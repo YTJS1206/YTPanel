@@ -162,7 +162,7 @@ texture version. If that version was not bundled, texture loading returns `null`
 instead of falling back to a different bundled version.
 
 The initial platform selections follow the
-[supported-version list](https://dist.opanel.cn/supported-version-list.json): each
+[supported-version list](https://github.com/YTJS1206/YTPanel/blob/main/supported-version-list.json): each
 supported MC version maps to the latest texture version not newer than itself,
 then the results are deduplicated. For example, `folia-1.21` selects
 `1.21.4,1.21.5,1.21.6`, while `neoforge-1.21.1` selects `1.21,1.21.2`. These lists

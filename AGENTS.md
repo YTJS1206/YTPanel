@@ -63,7 +63,7 @@ Java 端使用 Gradle 多模块工程。`core` 通过接口调用游戏能力，
 | `lang/`、`lib/i18n.ts` | 面板语言包、Minecraft 翻译合并和文案读取 |
 | `lib/formatting-codes/`、`lib/ansi-to-html/` | Minecraft 文本格式代码和终端 ANSI 转义序列处理 |
 | `lib/monaco/`、`lib/task-command-syntax.ts` | 编辑器主题、日志高亮和定时任务命令语法 |
-| `lib/bulletin/`、`lib/update.ts` | 公告读取与校验、版本更新检查 |
+| `lib/update.ts` | 版本更新检查 |
 | `lib/gamerules/`、`lib/server-config/`、`lib/nbt/`、`lib/snbt/`、`lib/texture.ts` | 游戏规则、`server.properties`、物品数据解析与纹理加载 |
 | `lib/map/`、`wasm-lib/` | 地图 Worker、消息协议和瓦片请求。`wasm-lib/` 是独立于 Pumpkin 工作区的 Rust 工程，负责颜色表生成、解码与着色 |
 | `assets/`、`public/`、`style/` | 字体、图片、Minecraft 素材、公共静态文件和全局样式 |

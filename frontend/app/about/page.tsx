@@ -46,12 +46,12 @@ const info = [
   },
   {
     name: $("about.info.source"),
-    value: <a href="https://github.com/opanel-mc/ytpanel" target="_blank" rel="noopener noreferrer">opanel-mc/ytpanel</a>,
+    value: <a href="https://github.com/YTJS1206/YTPanel" target="_blank" rel="noopener noreferrer">YTJS1206/YTPanel</a>,
     icon: Github
   },
   {
     name: $("about.info.license"),
-    value: <a href="https://raw.githubusercontent.com/opanel-mc/ytpanel/refs/heads/main/LICENSE" target="_blank" rel="noopener noreferrer">GPL-3.0</a>,
+    value: <a href="https://github.com/YTJS1206/YTPanel/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">GPL-3.0</a>,
     icon: FileText
   }
 ];
@@ -111,7 +111,7 @@ export default function About() {
           size="icon"
           title={$("about.footer.github")}
           asChild>
-          <Link href="https://github.com/opanel-mc" target="_blank" rel="noopener noreferrer">
+          <Link href="https://github.com/YTJS1206" target="_blank" rel="noopener noreferrer">
             <Github />
           </Link>
         </Button>
@@ -120,7 +120,7 @@ export default function About() {
           size="icon"
           title={$("about.footer.website")}
           asChild>
-          <Link href="https://opanel.cn" target="_blank" rel="noopener noreferrer">
+          <Link href="https://github.com/YTJS1206/YTPanel" target="_blank" rel="noopener noreferrer">
             <Earth />
           </Link>
         </Button>
@@ -129,7 +129,7 @@ export default function About() {
           size="icon"
           title={$("about.footer.docs")}
           asChild>
-          <Link href="https://opanel.cn/docs/quick-start" target="_blank" rel="noopener noreferrer">
+          <Link href="https://github.com/YTJS1206/YTPanel" target="_blank" rel="noopener noreferrer">
             <BookText />
           </Link>
         </Button>

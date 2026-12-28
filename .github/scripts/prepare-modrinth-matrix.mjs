@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { appendFileSync, createReadStream, readdirSync, statSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { createBuildMatrix } from "./build-matrix.mjs";
 
@@ -153,6 +154,10 @@ function parseSupportedTargets(value, sourceTargets) {
 }
 
 async function fetchJson(url) {
+  if(!url.startsWith("http://") && !url.startsWith("https://") && !url.startsWith("data:")) {
+    return JSON.parse(await readFile(url, "utf8"));
+  }
+
   let lastError;
   for(let attempt = 1; attempt <= 3; attempt++) {
     try {

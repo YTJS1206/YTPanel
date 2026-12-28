@@ -49,7 +49,7 @@ body:
     attributes:
       label: Please check the following
       description: |
-        1. **I've read the [docs](https://opanel.cn/en/docs/quick-start) and [FAQ](https://opanel.cn/en/docs/faq)**
+        1. **I've read the [docs](https://github.com/YTJS1206/YTPanel) and [FAQ](https://github.com/YTJS1206/YTPanel)**
         2. I'm sure this issue has NOT been reported before
       options:
         - label: I checked

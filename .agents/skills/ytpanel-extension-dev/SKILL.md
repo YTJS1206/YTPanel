@@ -229,10 +229,7 @@ public void onPlayerJoin(PlayerJoinEvent event) {
 - `ClassNotFoundException`：区分 API/Javalin（应为 `compileOnly`）和扩展第三方库（应打包进扩展 JAR），再检查 Shadow/relocation。
 - 卸载后 API 报不可用：停止后台任务，避免在 `unload()` 返回后继续持有或调用 API handle。
 
-## 官方文档
+## 参考
 
-- [快速入门](https://opanel.cn/docs/extension/quick-start)
-- [`extension.json`](https://opanel.cn/docs/extension/extension-json)
-- [事件监听](https://opanel.cn/docs/extension/events)
-- [前端页面](https://opanel.cn/docs/extension/frontend)
-- [后端接口](https://opanel.cn/docs/extension/backend)
+- 扩展 API 定义见仓库 `api/` 模块，具体实现见 `core/src/main/java/net/ytpanel/extension/`。
+- `example-extension/` 提供包含 Java 入口、`extension.json` 和网页资源的完整示例。

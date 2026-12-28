@@ -25,7 +25,6 @@
   "restart-alert.description": "Sie können den Server jetzt oder später neu starten, um die Änderungen zu übernehmen. Möchten Sie jetzt neu starten?",
   "restart-alert.action": "Neu starten",
 
-  "bulletin.dismiss": "Verstanden",
 
   "about": "Über",
   "about.title": "Über",
@@ -51,7 +50,7 @@
   "about.footer.docs": "YTPanel-Dokumentation",
 
   "login": "Anmelden",
-  "login.title": "Minecraft-Server-Verwaltungspanel",
+  "login.title": "YTPanel",
   "login.form.title": "Bei YTPanel anmelden",
   "login.form.description": "Sie benötigen einen Zugriffsschlüssel, um sich beim YTPanel-Panel anzumelden",
   "login.form.input.label": "Zugriffsschlüssel",

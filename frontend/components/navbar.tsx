@@ -62,7 +62,7 @@ export function Navbar({
           variant="ghost"
           asChild>
           <Link
-            href="https://opanel.cn/docs/quick-start"
+            href="https://github.com/YTJS1206/YTPanel"
             target="_blank"
             rel="noopener noreferrer">
             <BookText />
@@ -127,7 +127,7 @@ export function Navbar({
             <DropdownMenuGroup>
               <DropdownMenuItem asChild>
                 <Link
-                  href="https://opanel.cn/docs/quick-start"
+                  href="https://github.com/YTJS1206/YTPanel"
                   target="_blank"
                   rel="noopener noreferrer">
                   <BookText />

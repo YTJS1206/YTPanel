@@ -66,7 +66,7 @@ export async function checkUpdate(): Promise<{
   releaseInfo: ArrayItem<GithubReleaseResponse> | null
 }> {
   const previewEnabled = getSettings("system.preview-channel");
-  const { data } = await axios.get<GithubReleaseResponse>("https://api.github.com/repos/opanel-mc/ytpanel/releases");
+  const { data } = await axios.get<GithubReleaseResponse>("https://api.github.com/repos/YTJS1206/YTPanel/releases");
 
   for(const release of data) {
     const tagName = release.tag_name.replace(/(?<!-)rc/g, "-rc");

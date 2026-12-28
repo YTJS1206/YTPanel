@@ -21,7 +21,7 @@ public class ErrorController extends BaseController {
         if(path.startsWith("/api") || path.startsWith("/file")) return;
 
         // Forge version <=1.20.2 will return 404 when accessing the index.html without explicitly indicating index.html
-        // see https://github.com/opanel-mc/ytpanel/issues/58
+        // see https://github.com/YTJS1206/YTPanel/issues/58
         String potentialIndex = path.endsWith("/") ? (path + DEFAULT_FILE) : (path +"/"+ DEFAULT_FILE);
         try(InputStream is = getClass().getClassLoader().getResourceAsStream(WebServer.ROOT_PATH + potentialIndex)) {
             if(is != null) { // Not a 404 actually

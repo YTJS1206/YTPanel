@@ -29,7 +29,6 @@ import { Text } from "@/components/i18n-text";
 import { useKeydown } from "@/hooks/use-keydown";
 import { useCheckAuth } from "@/hooks/use-check-auth";
 import { doAutoUpdateCheck, resetUpdateCheckInfo } from "@/lib/update";
-import { resetBulletinCheckState } from "@/lib/bulletin";
 import { OidcBindDialog } from "./oidc-bind-dialog";
 import { emitter } from "@/lib/emitter";
 
@@ -79,7 +78,6 @@ function LoginForm() {
 
   const handlePostLogin = () => {
     resetUpdateCheckInfo();
-    resetBulletinCheckState();
     doAutoUpdateCheck();
     push("/panel/dashboard");
   };
@@ -115,7 +113,6 @@ function LoginForm() {
   };
 
   const handleOidcLogin = () => {
-    resetBulletinCheckState();
     window.location.href = apiUrl + "/api/auth/oidc/login";
   };
 
@@ -212,12 +209,12 @@ function LoginForm() {
                               <br /><br />
                               <span>
                                 <Text id="login.reset.content.line2"/>
-                                <Link href="https://opanel.cn/docs/quick-start#%E4%BD%BF%E7%94%A8" target="_blank" rel="noopener noreferrer">https://opanel.cn/docs/quick-start#使用</Link>
+                                <Link href="https://github.com/YTJS1206/YTPanel/blob/main/README-zh.md" target="_blank" rel="noopener noreferrer">https://github.com/YTJS1206/YTPanel/blob/main/README-zh.md</Link>
                               </span>
                               <br />
                               <span>
                                 <Text id="login.reset.content.line3"/>
-                                <Link href="https://opanel.cn/docs/configuration" target="_blank" rel="noopener noreferrer">https://opanel.cn/docs/configuration</Link>
+                                <Link href="https://github.com/YTJS1206/YTPanel" target="_blank" rel="noopener noreferrer">https://github.com/YTJS1206/YTPanel</Link>
                               </span>
                             </>
                           }
