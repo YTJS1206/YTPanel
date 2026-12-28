@@ -1,0 +1,84 @@
+pluginManagement {
+    repositories {
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = 'Fabric'
+                    url = 'https://maven.fabricmc.net/'
+                }
+            }
+            filter {
+                includeGroupAndSubgroups 'net.fabricmc'
+                includeGroup 'fabric-loom'
+            }
+        }
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = 'NeoForge'
+                    url = 'https://maven.neoforged.net/releases'
+                }
+            }
+            filter {
+                includeGroupAndSubgroups 'net.neoforged'
+            }
+        }
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = 'MinecraftForge'
+                    url = 'https://maven.minecraftforge.net/'
+                }
+            }
+            filter {
+                includeGroupAndSubgroups 'net.minecraftforge'
+            }
+        }
+        mavenCentral {
+            content {
+                excludeGroupByRegex 'gradle\\.plugin\\..*'
+            }
+        }
+        gradlePluginPortal()
+    }
+}
+
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = 'YTPanel'
+
+def apiOnly = providers.gradleProperty('apiOnly')
+    .map { it.toBoolean() }
+    .getOrElse(false)
+
+include 'api'
+
+if (!apiOnly) {
+    include 'core'
+
+    def platformModules = new groovy.json.JsonSlurper().parse(file('platform-modules.json'))
+    def buildTarget = providers.gradleProperty('buildTarget').orNull
+    def targets = platformModules.values().collectMany { it.keySet() }
+    if (buildTarget != null && !targets.contains(buildTarget)) {
+        throw new GradleException('Unknown buildTarget: ' + buildTarget)
+    }
+
+    platformModules.each { platform, modules ->
+        def includedModules = new LinkedHashSet<String>()
+        modules.each { target, helpers ->
+            if (buildTarget == null || target == buildTarget) {
+                includedModules.addAll(helpers)
+                includedModules.add(target)
+            }
+        }
+        includedModules.each { module ->
+            include module
+            project(':' + module).projectDir = file(platform + '/' + module)
+        }
+    }
+
+    if (buildTarget == null) include 'example-extension'
+}

@@ -1,0 +1,14 @@
+name: YTPanel
+version: ${version}
+main: net.ytpanel.folia_1_20.Main
+description: A Minecraft server management panel
+author: NriotHrreion
+website: https://opanel.cn
+api-version: '${minecraft_version}'
+folia-supported: true
+
+commands:
+  ytpanel:
+    description: Get status or about info of YTPanel
+    usage: /ytpanel [about|status|start|stop|restart-server]
+    permission: ytpanel.command.ytpanel

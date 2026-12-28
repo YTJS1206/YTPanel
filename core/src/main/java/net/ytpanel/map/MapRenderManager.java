@@ -1,0 +1,267 @@
+package net.ytpanel.map;
+
+import net.ytpanel.YTPanel;
+import net.ytpanel.common.YTPanelChunkAccessor;
+import net.ytpanel.common.YTPanelSave;
+import net.ytpanel.common.YTPanelServer;
+import net.ytpanel.common.YTPanelWorldRegion;
+import net.ytpanel.config.MapConfiguration;
+import net.ytpanel.event.EventManager;
+import net.ytpanel.event.EventType;
+import net.ytpanel.event.YTPanelChunkDirtyEvent;
+import net.ytpanel.event.YTPanelDirtyChunksFlushEvent;
+import net.ytpanel.storage.Storage;
+import net.ytpanel.storage.StorageKey;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.*;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
+
+public class MapRenderManager {
+    private static final String OTILES_SUFFIX = ".otiles";
+    private static final String OTILES_TMP_SUFFIX = ".otiles.tmp";
+
+    private static final long FLUSH_INTERVAL_MS = 5000L;
+    private static final int MAX_CHUNKS_PER_FLUSH = 64;
+    private static final long BUNDLE_WRITE_DEBOUNCE_MS = 5000L;
+
+    private final YTPanel plugin;
+    private final MapConfiguration config;
+    private final ExecutorService executor = Executors.newFixedThreadPool(
+        Runtime.getRuntime().availableProcessors()
+    );
+    private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(task -> {
+        Thread thread = new Thread(task, "ytpanel-map-scheduler");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private final Map<String, List<YTPanelWorldRegion>> saveRegionMap = new HashMap<>();
+
+    private final Map<String, Map<Long, byte[]>> tileBytesCache = new ConcurrentHashMap<>();
+
+    private Consumer<YTPanelChunkDirtyEvent> chunkDirtyListener;
+    private final DirtyChunkTracker dirtyChunkTracker = new DirtyChunkTracker();
+    private final Map<String, ScheduledFuture<?>> pendingBundleWrite = new ConcurrentHashMap<>();
+
+    public MapRenderManager(YTPanel plugin) {
+        this.plugin = plugin;
+        config = Storage.get().getStoredData(StorageKey.MAP_CONFIG);
+    }
+
+    public static long packCoord(int x, int z) {
+        return ((long) x << 32) | (z & 0xFFFFFFFFL);
+    }
+
+    public static int unpackX(long packed) {
+        return (int) (packed >> 32);
+    }
+
+    public static int unpackZ(long packed) {
+        return (int) packed;
+    }
+
+    public void init() {
+        if(config == null || !config.enabled) return;
+
+        for(YTPanelSave save : plugin.getServer().getSaves()) {
+            if(!save.isPrimaryWorld()) continue;
+            saveRegionMap.put(save.getName(), save.getRegions());
+        }
+
+        Set<String> bundleNames = getTileBundleNames();
+
+        for(Map.Entry<String, List<YTPanelWorldRegion>> entry : saveRegionMap.entrySet()) {
+            String saveName = entry.getKey();
+            if(bundleNames.contains(saveName)) {
+                executor.execute(() -> loadTileBundle(saveName));
+            } else {
+                renderSave(saveName, entry.getValue())
+                    .thenRunAsync(() -> writeTileBundle(saveName), executor)
+                    .thenRunAsync(() -> plugin.logger.info("Save '"+ saveName +"' is pre-rendered successfully"));
+            }
+        }
+
+        scheduler.scheduleWithFixedDelay(
+                this::flushDirtyChunks,
+                FLUSH_INTERVAL_MS,
+                FLUSH_INTERVAL_MS,
+                TimeUnit.MILLISECONDS
+        );
+
+        chunkDirtyListener = (YTPanelChunkDirtyEvent e) -> {
+            dirtyChunkTracker.markDirty(e.getChunkX(), e.getChunkZ());
+        };
+
+        EventManager.get().on(EventType.CHUNK_DIRTY, chunkDirtyListener);
+    }
+
+    private void flushDirtyChunks() {
+        YTPanelServer server = plugin.getServer();
+        YTPanelChunkAccessor accessor = server.getChunkAccessor();
+        if(accessor == null) return;
+
+        List<Long> batch = dirtyChunkTracker.drain(MAX_CHUNKS_PER_FLUSH);
+        if(batch.isEmpty()) return;
+
+        final String saveName = server.getCurrentSaveName();
+        Set<int[]> flushedChunks = new HashSet<>();
+        for(long packed : batch) {
+            final int chunkX = unpackX(packed);
+            final int chunkZ = unpackZ(packed);
+            final Tile tile = accessor.readLiveTile(chunkX, chunkZ);
+            if(tile == null) continue;
+
+            renderTile(saveName, chunkX, chunkZ, tile)
+                    .thenRunAsync(() -> scheduleBundleWrite(saveName), executor);
+            flushedChunks.add(new int[] { chunkX, chunkZ });
+        }
+        EventManager.get().emit(EventType.DIRTY_CHUNKS_FLUSH, new YTPanelDirtyChunksFlushEvent(saveName, flushedChunks));
+    }
+
+    /**
+     * Coalesce bundle writes for a save into at most one write every
+     * {@link #BUNDLE_WRITE_DEBOUNCE_MS}. Multiple calls within the window
+     * collapse to a single delayed write.
+     */
+    public void scheduleBundleWrite(String saveName) {
+        pendingBundleWrite.computeIfAbsent(saveName, key ->
+            scheduler.schedule(() -> {
+                pendingBundleWrite.remove(key);
+                try {
+                    writeTileBundle(key);
+                } catch (Throwable e) {
+                    plugin.logger.warn("Failed to write tile bundle for save '"+ key +"': "+ e.getMessage());
+                }
+            }, BUNDLE_WRITE_DEBOUNCE_MS, TimeUnit.MILLISECONDS)
+        );
+    }
+
+    private Set<String> getTileBundleNames() {
+        Set<String> bundleNames = new HashSet<>();
+        Path mapDataDir = YTPanel.MAP_DATA_PATH;
+        if(!Files.isDirectory(mapDataDir)) return bundleNames;
+
+        try(Stream<Path> stream = Files.list(mapDataDir)) {
+            stream.forEach(path -> {
+                if(!Files.isRegularFile(path)) return;
+
+                String fileName = path.getFileName().toString();
+                if(!fileName.endsWith(OTILES_SUFFIX)) return;
+
+                String saveName = fileName.substring(0, fileName.length() - OTILES_SUFFIX.length());
+                bundleNames.add(saveName);
+            });
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return bundleNames;
+    }
+
+    private void loadTileBundle(String saveName) {
+        long start = System.currentTimeMillis();
+        Path bundlePath = YTPanel.MAP_DATA_PATH.resolve(saveName + OTILES_SUFFIX);
+        try {
+            byte[] data = Files.readAllBytes(bundlePath);
+            Map<Long, byte[]> parsed = TileCompressor.parseBundle(data);
+
+            tileBytesCache.put(saveName, new ConcurrentHashMap<>(parsed));
+
+            long elapsed = System.currentTimeMillis() - start;
+            plugin.logger.info("Loaded "+ parsed.size() +" tiles for save '"+ saveName +"' in "+ elapsed +"ms");
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void writeTileBundle(String saveName) {
+        Map<Long, byte[]> bytesMap = tileBytesCache.get(saveName);
+        if(bytesMap == null || bytesMap.isEmpty()) return;
+
+        Map<Long, byte[]> snapshot = new HashMap<>(bytesMap);
+        try {
+            byte[] payload = TileCompressor.bundleTiles(snapshot).toByteArray();
+            Path tmp = YTPanel.MAP_DATA_PATH.resolve(saveName + OTILES_TMP_SUFFIX);
+            Path dst = YTPanel.MAP_DATA_PATH.resolve(saveName + OTILES_SUFFIX);
+            Files.write(tmp, payload);
+            Files.move(tmp, dst, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public CompletableFuture<?> renderSave(String saveName, List<YTPanelWorldRegion> regions) {
+        if(regions.isEmpty()) return CompletableFuture.completedFuture(null);
+
+        final int concurrent = plugin.getConfig().mapPrerenderConcurrent;
+        Semaphore permit = new Semaphore(concurrent <= 0 ? 4 : concurrent);
+        CompletableFuture<?>[] arr = new CompletableFuture[regions.size()];
+        for(int i = 0; i < regions.size(); i++) {
+            YTPanelWorldRegion region = regions.get(i);
+            arr[i] = CompletableFuture.runAsync(() -> {
+                try {
+                    permit.acquire();
+                    new TilesRenderTask(plugin, saveName, region).run();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } finally {
+                    permit.release();
+                }
+            }, executor);
+        }
+        return CompletableFuture.allOf(arr);
+    }
+
+    public CompletableFuture<?> renderTile(String saveName, int chunkX, int chunkZ, Tile tile) {
+        return CompletableFuture.runAsync(new SingleTileRenderTask(plugin, saveName, chunkX, chunkZ, tile), executor);
+    }
+
+    public void submitRenderedTile(String saveName, int x, int z, byte[] bytes) {
+        tileBytesCache
+            .computeIfAbsent(saveName, k -> new ConcurrentHashMap<>())
+            .put(packCoord(x, z), bytes);
+    }
+
+    public boolean hasSave(String saveName) {
+        return tileBytesCache.containsKey(saveName);
+    }
+
+    /**
+     * Returns cached tile bytes for the given coord, or null if not yet rendered/loaded.
+     */
+    public byte[] loadTileBytes(String saveName, int x, int z) {
+        Map<Long, byte[]> bytesMap = tileBytesCache.get(saveName);
+        if(bytesMap == null) return null;
+        return bytesMap.get(packCoord(x, z));
+    }
+
+    public void shutdown() {
+        scheduler.shutdownNow();
+        // Flush any pending bundle writes synchronously so we don't lose
+        // the latest realtime updates if the server is shutting down mid-debounce.
+        for(String saveName : new HashSet<>(pendingBundleWrite.keySet())) {
+            ScheduledFuture<?> pending = pendingBundleWrite.remove(saveName);
+            if(pending != null) pending.cancel(false);
+            try {
+                writeTileBundle(saveName);
+            } catch (Throwable e) {
+                plugin.logger.warn("Failed to flush tile bundle on shutdown for save '"+ saveName +"': "+ e.getMessage());
+            }
+        }
+        executor.shutdownNow();
+
+        saveRegionMap.clear();
+        tileBytesCache.clear();
+        if(chunkDirtyListener != null) {
+            EventManager.get().off(EventType.CHUNK_DIRTY, chunkDirtyListener);
+        }
+    }
+}

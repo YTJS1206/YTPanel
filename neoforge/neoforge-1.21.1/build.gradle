@@ -1,0 +1,145 @@
+plugins {
+    id 'eclipse'
+    id 'idea'
+    id 'com.gradleup.shadow' version '8.3.8'
+    id 'net.neoforged.moddev' version '2.0.141'
+}
+
+configurations {
+    shadowImplementation
+    implementation.extendsFrom(shadowImplementation)
+}
+
+configurations.configureEach {
+    resolutionStrategy {
+        force 'com.github.oshi:oshi-core:6.8.2'
+        force 'net.java.dev.jna:jna:5.17.0'
+        force 'net.java.dev.jna:jna-platform:5.17.0'
+        force 'org.slf4j:slf4j-api:2.0.17'
+        force 'com.google.code.gson:gson:2.11.0'
+
+        force 'org.ow2.asm:asm:9.10.1'
+        force 'org.ow2.asm:asm-analysis:9.10.1'
+        force 'org.ow2.asm:asm-commons:9.10.1'
+        force 'org.ow2.asm:asm-tree:9.10.1'
+        force 'org.ow2.asm:asm-util:9.10.1'
+    }
+}
+
+version = "${rootProject.version}"
+group = "${rootProject.group}"
+
+base {
+    archivesName = 'ytpanel'
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'NeoForge'
+        url = 'https://maven.neoforged.net/releases'
+    }
+    maven {
+        name = 'Mojang Libraries'
+        url = 'https://libraries.minecraft.net'
+    }
+    maven {
+        name = 'Parchment'
+        url = 'https://maven.parchmentmc.org'
+    }
+}
+
+neoForge {
+    version = "${neo_version}"
+
+    parchment {
+        minecraftVersion = "${minecraft_version}"
+        mappingsVersion = "${mappings_version}"
+    }
+
+    runs {
+        server {
+            server()
+            programArgument '--nogui'
+        }
+    }
+
+    mods {
+        ytpanel {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+dependencies {
+    shadowImplementation "com.cozooo.dlc_manager:dlc_fileops_helper:1.0.1"
+
+    shadowImplementation(project(":core")) {
+        // To avoid conflict
+        exclude group: 'com.github.oshi', module: 'oshi-core'
+        exclude group: 'org.slf4j', module: 'slf4j-api'
+    }
+    compileOnly(project(":neoforge-helper"))
+
+    implementation "com.github.oshi:oshi-core:6.8.2"
+}
+
+tasks.named('compileJava', JavaCompile) {
+    source(project(":neoforge-helper").sourceSets.main.allSource)
+}
+
+tasks.named('processResources', ProcessResources) {
+    var replaceProperties = [
+            minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
+            neo_version: neo_version,
+            mod_version: rootProject.version
+    ]
+    inputs.properties replaceProperties
+
+    filesMatching(['META-INF/neoforge.mods.toml']) {
+        expand replaceProperties + [project: project]
+    }
+
+    from project(":neoforge-helper").sourceSets.main.resources
+}
+
+shadowJar {
+    configurations = [project.configurations.shadowImplementation]
+    mergeServiceFiles()
+
+    archiveBaseName.set(baseName +"-build")
+    archiveClassifier.set('')
+    destinationDirectory.set(file("${rootProject.projectDir}/build/libs"))
+
+    relocate 'org.eclipse.jetty', 'net.ytpanel.deps.jetty'
+    relocate 'com.google.gson', 'net.ytpanel.deps.gson'
+    relocate 'com.google.errorprone', 'net.ytpanel.deps.errorprone'
+    relocate 'org.objectweb.asm', 'net.ytpanel.deps.objectweb.asm'
+    relocate 'kotlin', 'net.ytpanel.deps.kotlin'
+    relocate 'com.nimbusds', 'net.ytpanel.deps.nimbusds'
+    relocate 'net.minidev', 'net.ytpanel.deps.minidev'
+    relocate 'net.jcip.annotations', 'net.ytpanel.deps.jcip.annotations'
+
+    exclude 'META-INF/*.SF'
+    exclude 'META-INF/*.DSA'
+    exclude 'META-INF/*.RSA'
+}
+
+build {
+    dependsOn shadowJar
+}
+
+idea.module { downloadJavadoc = downloadSources = true }
+
+sourceSets.each {
+    def dir = layout.buildDirectory.dir("sourcesSets/$it.name")
+    it.output.resourcesDir = dir
+    it.java.destinationDirectory = dir
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+

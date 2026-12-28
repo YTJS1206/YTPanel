@@ -1,0 +1,119 @@
+package net.ytpanel.controller.api;
+
+import io.javalin.http.ContentType;
+import io.javalin.http.Handler;
+import io.javalin.http.HttpStatus;
+import io.javalin.validation.ValidationException;
+import net.ytpanel.YTPanel;
+import net.ytpanel.config.MapConfiguration;
+import net.ytpanel.controller.BaseController;
+import net.ytpanel.exception.StorageWriteException;
+import net.ytpanel.map.MapRenderManager;
+import net.ytpanel.map.TileCompressor;
+import net.ytpanel.storage.Storage;
+import net.ytpanel.storage.StorageKey;
+import net.ytpanel.utils.Utils;
+
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+
+public class MapController extends BaseController {
+    private volatile MapConfiguration config;
+    private boolean originalEnabled;
+
+    public MapController(YTPanel plugin) {
+        super(plugin);
+
+        config = Storage.get().getStoredData(StorageKey.MAP_CONFIG);
+        originalEnabled = config != null && config.enabled;
+    }
+
+    public Handler getMapEnabled = ctx -> {
+        HashMap<String, Object> obj = new HashMap<>();
+        obj.put("enabled", config.enabled);
+        sendResponse(ctx, obj);
+    };
+
+    public Handler toggleMap = ctx -> {
+        final String enabled = ctx.queryParam("enabled");
+        if(enabled == null) {
+            sendResponse(ctx, HttpStatus.BAD_REQUEST, "Status is missing.");
+            return;
+        }
+
+        try {
+            updateConfig(enabled.equals("1"));
+            sendResponse(ctx, HttpStatus.OK);
+        } catch (StorageWriteException e) {
+            sendStorageWriteError(ctx, e);
+        }
+    };
+
+    public Handler getTiles = ctx -> {
+        if(!originalEnabled) {
+            sendResponse(ctx, HttpStatus.SERVICE_UNAVAILABLE, "Map feature is not enabled.");
+            return;
+        }
+
+        final String saveName = ctx.pathParam("saveName");
+        if(!Utils.isSafeFileName(saveName)) {
+            sendResponse(ctx, HttpStatus.BAD_REQUEST, "Illegal save name.");
+            return;
+        }
+
+        TileListRequestType reqBody;
+        try {
+            reqBody = ctx.bodyValidator(TileListRequestType.class)
+                    .check(body -> body.tileCoords() != null, "Tile coordinates is missing.")
+                    .check(
+                        body -> (
+                            body.tileCoords() == null
+                            || body.tileCoords().stream()
+                                    .allMatch(coord -> coord != null && coord.length >= 2)
+                        ),
+                        "Invalid tile coordinates."
+                    )
+                    .get();
+        } catch (ValidationException e) {
+            sendBodyValidationError(ctx, e);
+            return;
+        }
+
+        MapRenderManager manager = plugin.getMapRenderManager();
+        if(!manager.hasSave(saveName)) {
+            sendResponse(ctx, HttpStatus.NOT_FOUND, "Save not found.");
+            return;
+        }
+
+        LinkedHashMap<Long, byte[]> presentTiles = new LinkedHashMap<>();
+        for(int[] tileCoord : reqBody.tileCoords()) {
+            int x = tileCoord[0];
+            int z = tileCoord[1];
+            byte[] bytes = manager.loadTileBytes(saveName, x, z);
+            if(bytes == null) continue;
+
+            presentTiles.put(MapRenderManager.packCoord(x, z), bytes);
+        }
+
+        final byte[] tilesData;
+        try {
+            tilesData = TileCompressor.bundleTiles(presentTiles).toByteArray();
+        } catch (IOException e) {
+            e.printStackTrace();
+            sendResponse(ctx, HttpStatus.INTERNAL_SERVER_ERROR, e.getMessage());
+            return;
+        }
+
+        sendContent(ctx, tilesData, ContentType.APPLICATION_OCTET_STREAM);
+    };
+
+    private synchronized void updateConfig(boolean enabled) throws StorageWriteException {
+        MapConfiguration newConfig = new MapConfiguration(enabled);
+        Storage.get().setStoredData(StorageKey.MAP_CONFIG, newConfig);
+        config = newConfig;
+    }
+
+    private record TileListRequestType(List<int[]> tileCoords) {}
+}

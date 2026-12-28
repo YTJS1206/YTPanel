@@ -1,0 +1,112 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap'
+    id 'com.gradleup.shadow' version '8.3.8'
+}
+
+configurations {
+    shadowImplementation
+    implementation.extendsFrom(shadowImplementation)
+
+    configureEach {
+        resolutionStrategy {
+            force "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}+${minecraft_version}"
+        }
+    }
+}
+
+version = "${rootProject.version}"
+group = "${rootProject.group}"
+
+base {
+    archivesName = 'ytpanel'
+}
+
+loom {
+    splitEnvironmentSourceSets()
+
+    mods {
+        "ytpanel" {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+repositories {
+    maven {
+        url = uri("https://repo.codemc.io/repository/tetoe-mc")
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings "net.fabricmc:yarn:${yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}+${minecraft_version}"
+    shadowImplementation "com.cozooo.dlc_manager:dlc_fileops_helper:1.0.1"
+    shadowImplementation(project(":fabric-config"))
+
+    shadowImplementation(project(":core")) {
+        // To avoid conflict
+        exclude group: 'com.github.oshi', module: 'oshi-core'
+    }
+    compileOnly(project(":fabric-helper"))
+
+    modImplementation "com.github.oshi:oshi-core:6.8.2"
+}
+
+shadowJar {
+    configurations = [project.configurations.shadowImplementation]
+
+    archiveBaseName.set(baseName +"-shadow")
+    archiveClassifier.set('')
+
+    relocate 'com.google.gson', 'net.ytpanel.deps.gson'
+    relocate 'org.objectweb.asm', 'net.ytpanel.deps.objectweb.asm'
+    relocate 'kotlin', 'net.ytpanel.deps.kotlin'
+    relocate 'com.nimbusds', 'net.ytpanel.deps.nimbusds'
+    relocate 'net.minidev', 'net.ytpanel.deps.minidev'
+    relocate 'net.jcip.annotations', 'net.ytpanel.deps.jcip.annotations'
+
+    exclude 'META-INF/*.SF'
+    exclude 'META-INF/*.DSA'
+    exclude 'META-INF/*.RSA'
+}
+
+remapJar {
+    dependsOn shadowJar
+    mustRunAfter shadowJar
+    inputFile.set(shadowJar.archiveFile)
+    archiveBaseName.set(baseName +"-build")
+    destinationDirectory.set(file("${rootProject.projectDir}/build/libs"))
+}
+
+tasks.named('compileJava', JavaCompile) {
+    source(project(":fabric-helper").sourceSets.main.allSource)
+}
+
+tasks.named('processResources', ProcessResources) {
+    var replaceProperties = [
+            version: project.version,
+            minecraft_version: minecraft_version,
+            fabric_loader_version: fabric_loader_version
+    ]
+    inputs.properties replaceProperties
+
+    filesMatching("fabric.mod.json") {
+        expand replaceProperties + [project: project]
+    }
+
+    from project(":fabric-helper").sourceSets.main.resources
+}
+
+java {
+    withSourcesJar()
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+

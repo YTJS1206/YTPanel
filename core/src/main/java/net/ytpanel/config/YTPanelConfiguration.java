@@ -1,0 +1,87 @@
+package net.ytpanel.config;
+
+public class YTPanelConfiguration {
+    public static final YTPanelConfiguration defaultConfig = new YTPanelConfiguration(
+            "", // to be generated on the initial launch
+            "", // to be generated on the initial launch
+            "0.0.0.0",
+            3000,
+            25576,
+            4,
+            1000,
+            true,
+            7,
+            90,
+            365,
+            10,
+            false,
+            false,
+            false,
+            "",
+            "",
+            "",
+            "OIDC"
+    );
+
+    public String accessKey;
+    public String salt;
+    public String webServerHost;
+    public int webServerPort;
+    public int mcdrSocketPort;
+    public int mapPrerenderConcurrent;
+    public int monitorSnapshotInterval;
+    public boolean monitorHistoryEnabled;
+    public int monitorHistoryMinuteRetentionDays;
+    public int monitorHistoryQuarterHourRetentionDays;
+    public int monitorHistoryHourlyRetentionDays;
+    public int serverRestartDelay;
+    public boolean cookieSecure;
+    public boolean proxyHeaders;
+    public boolean oidcEnabled;
+    public String oidcDiscoveryUrl;
+    public String oidcClientId;
+    public String oidcClientSecret;
+    public String oidcDisplayName;
+
+    public YTPanelConfiguration(
+            String accessKey,
+            String salt,
+            String webServerHost,
+            int webServerPort,
+            int mcdrSocketPort,
+            int mapPrerenderConcurrent,
+            int monitorSnapshotInterval,
+            boolean monitorHistoryEnabled,
+            int monitorHistoryMinuteRetentionDays,
+            int monitorHistoryQuarterHourRetentionDays,
+            int monitorHistoryHourlyRetentionDays,
+            int serverRestartDelay,
+            boolean cookieSecure,
+            boolean proxyHeaders,
+            boolean oidcEnabled,
+            String oidcDiscoveryUrl,
+            String oidcClientId,
+            String oidcClientSecret,
+            String oidcDisplayName
+    ) {
+        this.accessKey = accessKey;
+        this.salt = salt;
+        this.webServerHost = webServerHost;
+        this.webServerPort = webServerPort;
+        this.mcdrSocketPort = mcdrSocketPort;
+        this.mapPrerenderConcurrent = mapPrerenderConcurrent;
+        this.monitorSnapshotInterval = monitorSnapshotInterval;
+        this.monitorHistoryEnabled = monitorHistoryEnabled;
+        this.monitorHistoryMinuteRetentionDays = monitorHistoryMinuteRetentionDays;
+        this.monitorHistoryQuarterHourRetentionDays = monitorHistoryQuarterHourRetentionDays;
+        this.monitorHistoryHourlyRetentionDays = monitorHistoryHourlyRetentionDays;
+        this.serverRestartDelay = serverRestartDelay;
+        this.cookieSecure = cookieSecure;
+        this.proxyHeaders = proxyHeaders;
+        this.oidcEnabled = oidcEnabled;
+        this.oidcDiscoveryUrl = oidcDiscoveryUrl;
+        this.oidcClientId = oidcClientId;
+        this.oidcClientSecret = oidcClientSecret;
+        this.oidcDisplayName = oidcDisplayName;
+    }
+}

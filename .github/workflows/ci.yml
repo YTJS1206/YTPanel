@@ -1,0 +1,368 @@
+name: CI
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_jar:
+        description: Build jar files
+        required: true
+        type: boolean
+        default: true
+      build_pumpkin:
+        description: Build Pumpkin plugin
+        required: true
+        type: boolean
+        default: true
+  push:
+    branches:
+      - main
+      - 'hotfix/*'
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  commitlint:
+
+    name: Lint commit messages
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && !github.event.deleted)
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        fetch-depth: 0
+        filter: blob:none
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 22.x
+        cache: npm
+        cache-dependency-path: package-lock.json
+    - run: npm ci --ignore-scripts
+    - name: Check incoming commits
+      env:
+        BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      run: |
+        if [[ "$BASE_SHA" == "0000000000000000000000000000000000000000" ]]; then
+          # A newly pushed branch has no previous tip. Exclude existing mainline commits.
+          BASE_SHA="origin/$DEFAULT_BRANCH"
+        elif ! git cat-file -e "$BASE_SHA^{commit}"; then
+          # A force-push can make the previous tip unreachable from current branches.
+          git fetch --no-tags --filter=blob:none origin "$BASE_SHA"
+        fi
+        npm run commitlint -- --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
+
+  changes:
+
+    runs-on: ubuntu-latest
+
+    outputs:
+      java_matrix: ${{ steps.changes.outputs.java_matrix }}
+      java_required: ${{ steps.changes.outputs.java_required }}
+      pumpkin_required: ${{ steps.changes.outputs.pumpkin_required }}
+      frontend_checks_required: ${{ steps.changes.outputs.frontend_checks_required }}
+      prepare_required: ${{ steps.changes.outputs.prepare_required }}
+
+    steps:
+    - uses: actions/checkout@v6
+    - name: Use Node.js 22.x
+      uses: actions/setup-node@v6
+      with:
+        node-version: 22.x
+    - name: Determine required builds
+      id: changes
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+        BUILD_JAR: ${{ inputs.build_jar }}
+        BUILD_PUMPKIN: ${{ inputs.build_pumpkin }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      run: node .github/scripts/detect-builds.mjs
+    - name: Check build matrix
+      if: steps.changes.outputs.prepare_required == 'true'
+      run: node --test .github/scripts/build-matrix.test.mjs
+
+  prepare:
+
+    needs: changes
+    if: needs.changes.outputs.prepare_required == 'true'
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: ./frontend
+
+    steps:
+    - uses: actions/checkout@v6
+    - name: Use Node.js 22.x
+      uses: actions/setup-node@v6
+      with:
+        node-version: 22.x
+        cache: 'npm'
+        cache-dependency-path: ./frontend/package-lock.json
+    - name: Install dependencies
+      run: npm ci
+    - name: Run prelaunch scripts
+      run: npm run prelaunch
+
+    - name: Upload shared frontend inputs
+      uses: actions/upload-artifact@v7
+      with:
+        name: frontend-prepared
+        path: |
+          frontend/assets/minecraft
+          frontend/wasm-lib/pkg
+        retention-days: 7
+        if-no-files-found: error
+
+  frontend-check:
+
+    needs: [changes, prepare]
+    if: needs.changes.outputs.frontend_checks_required == 'true'
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: ./frontend
+
+    steps:
+    - uses: actions/checkout@v6
+    - name: Use Node.js 22.x
+      uses: actions/setup-node@v6
+      with:
+        node-version: 22.x
+        cache: 'npm'
+        cache-dependency-path: ./frontend/package-lock.json
+    - name: Install dependencies
+      run: npm ci
+    - name: Download shared frontend inputs
+      uses: actions/download-artifact@v8
+      with:
+        name: frontend-prepared
+        path: frontend
+
+    - name: Run lint
+      run: npm run lint
+
+    - name: Run typecheck
+      run: npm run typecheck
+
+    - name: Run unit tests
+      run: npm run test
+
+    - name: Run wasm unit tests
+      run: npm run wasm:test
+
+  jar:
+
+    name: Build ${{ matrix.target }}
+    needs: [changes, prepare, frontend-check]
+    # Backend-only builds can proceed when frontend checks are skipped.
+    if: >-
+      ${{ !cancelled() && needs.changes.outputs.java_required == 'true'
+          && needs.prepare.result == 'success'
+          && (needs.frontend-check.result == 'success' || needs.frontend-check.result == 'skipped') }}
+
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.changes.outputs.java_matrix) }}
+
+    steps:
+    - uses: actions/checkout@v6
+    - name: Use Node.js 22.x
+      uses: actions/setup-node@v6
+      with:
+        node-version: 22.x
+        cache: 'npm'
+        cache-dependency-path: ./frontend/package-lock.json
+    - name: Install frontend dependencies
+      working-directory: ./frontend
+      run: npm ci
+    - name: Use JDK 25, 21, 17, 14
+      uses: actions/setup-java@v5
+      with:
+        java-version: |
+          25
+          21
+          17
+          14
+        distribution: "zulu"
+    - name: Use Gradle
+      uses: gradle/actions/setup-gradle@v6
+      with:
+        cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+    - name: Change wrapper permissions
+      run: chmod +x ./gradlew
+
+    - name: Download shared frontend inputs
+      uses: actions/download-artifact@v8
+      with:
+        name: frontend-prepared
+        path: frontend
+
+    - name: Build target
+      env:
+        YTPANEL_FRONTEND_PREPARED: "1"
+        BUILD_TARGET: ${{ matrix.target }}
+        GRADLE_RETRY_DELAY_SECONDS: ${{ vars.GRADLE_RETRY_DELAY_SECONDS }}
+      run: |
+        JAVA_HOME="$JAVA_HOME_25_X64" exec python3 .github/scripts/ci_build.py ./gradlew \
+          --init-script gradle/ci-mirrors.init.gradle \
+          -Dorg.gradle.internal.http.connectionTimeout=60000 \
+          -Dorg.gradle.internal.http.socketTimeout=60000 \
+          -PbuildTarget="$BUILD_TARGET" \
+          ":$BUILD_TARGET:build" \
+          --console=plain \
+          --stacktrace
+
+    - name: Upload target jar
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ matrix.artifact }}
+        path: build/libs/${{ matrix.artifact }}.jar
+        if-no-files-found: error
+
+  pumpkin-check:
+
+    needs: [changes, prepare, frontend-check]
+    if: >-
+      ${{ !cancelled() && needs.changes.outputs.pumpkin_required == 'true'
+          && needs.prepare.result == 'success'
+          && (needs.frontend-check.result == 'success' || needs.frontend-check.result == 'skipped') }}
+    runs-on: ubuntu-latest
+
+    env:
+      YTPANEL_FRONTEND_PREPARED: "1"
+      # rustc needs a larger stack when compiling pumpkin-data on Linux.
+      RUST_MIN_STACK: "33554432"
+
+    steps:
+    - uses: actions/checkout@v6
+    - name: Use Node.js 22.x
+      uses: actions/setup-node@v6
+      with:
+        node-version: 22.x
+        cache: 'npm'
+        cache-dependency-path: ./frontend/package-lock.json
+    - name: Install frontend dependencies
+      working-directory: ./frontend
+      run: npm ci
+    - name: Download shared frontend inputs
+      uses: actions/download-artifact@v8
+      with:
+        name: frontend-prepared
+        path: frontend
+
+    - name: Set up Rust
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        components: rustfmt, clippy
+    - name: Cache Rust build
+      uses: Swatinem/rust-cache@v2
+      with:
+        shared-key: pumpkin-check
+
+    - name: Check formatting
+      run: cargo fmt --all -- --check
+    - name: Run Clippy
+      run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+    - name: Run unit tests
+      run: cargo test --workspace --all-features --locked
+
+  pumpkin:
+
+    name: Build pumpkin (${{ matrix.target }})
+    needs: pumpkin-check
+    if: ${{ !cancelled() && needs.pumpkin-check.result == 'success' }}
+
+    runs-on: ${{ matrix.runner }}
+
+    env:
+      YTPANEL_FRONTEND_PREPARED: "1"
+      # Use the same compiler stack size for native builds.
+      RUST_MIN_STACK: "33554432"
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            library: libytpanel_pumpkin.so
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            library: libytpanel_pumpkin.so
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+            library: ytpanel_pumpkin.dll
+          - runner: macos-15-intel
+            target: x86_64-apple-darwin
+            library: libytpanel_pumpkin.dylib
+          - runner: macos-latest
+            target: aarch64-apple-darwin
+            library: libytpanel_pumpkin.dylib
+
+    steps:
+    - uses: actions/checkout@v6
+    - name: Use Node.js 22.x
+      uses: actions/setup-node@v6
+      with:
+        node-version: 22.x
+        cache: 'npm'
+        cache-dependency-path: ./frontend/package-lock.json
+    - name: Install frontend dependencies
+      working-directory: ./frontend
+      run: npm ci
+    - name: Download shared frontend inputs
+      uses: actions/download-artifact@v8
+      with:
+        name: frontend-prepared
+        path: frontend
+
+    - name: Set up Rust
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: ${{ matrix.target }}
+    - name: Cache Rust build
+      uses: Swatinem/rust-cache@v2
+      with:
+        shared-key: pumpkin-${{ matrix.target }}
+
+    - name: Build Pumpkin plugin
+      run: cargo build --locked --target ${{ matrix.target }}
+    - name: Upload Pumpkin plugin
+      uses: actions/upload-artifact@v7
+      with:
+        name: ytpanel-pumpkin-${{ matrix.target }}
+        path: target/${{ matrix.target }}/debug/${{ matrix.library }}
+        if-no-files-found: error
+
+  ci:
+
+    name: CI
+    needs: [
+      commitlint,
+      changes,
+      prepare,
+      frontend-check,
+      jar,
+      pumpkin-check,
+      pumpkin
+    ]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+    - name: All checks passed
+      if: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+      run: echo "All checks passed"
+    - name: Some checks failed
+      if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+      run: exit 1

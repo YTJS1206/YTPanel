@@ -1,0 +1,286 @@
+package net.ytpanel;
+
+import net.ytpanel.common.Constants;
+import net.ytpanel.config.ConfigManager;
+import net.ytpanel.config.YTPanelConfiguration;
+import net.ytpanel.extension.ExtensionManager;
+import net.ytpanel.monitor.ActivityManager;
+import net.ytpanel.monitor.MonitorManager;
+import net.ytpanel.remote.RemoteServerManager;
+import net.ytpanel.event.YTPanelPlayerInventoryChangeEvent;
+import net.ytpanel.map.MapRenderManager;
+import net.ytpanel.task.ScheduledTaskManager;
+import net.ytpanel.terminal.LogListenerManager;
+import net.ytpanel.common.YTPanelServer;
+import net.ytpanel.logger.Loggable;
+import net.ytpanel.time.Uptimer;
+import net.ytpanel.time.TPS;
+import net.ytpanel.utils.Utils;
+import net.ytpanel.web.AccessKeyHasher;
+import net.ytpanel.web.OidcManager;
+import net.ytpanel.web.WebServer;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+
+public class YTPanel {
+    public static final String VERSION;
+    public static final String JAVALIN_VERSION;
+    public static final Path YTPANEL_DIR_PATH = Paths.get("").resolve("ytpanel");
+    public static final Path TMP_DIR_PATH = YTPANEL_DIR_PATH.resolve(".tmp");
+    public static final Path EXTENSIONS_DIR_PATH = YTPANEL_DIR_PATH.resolve("extensions");
+    public static final Path MAP_DATA_PATH = YTPANEL_DIR_PATH.resolve("mapdata");
+    public static final Path INITIAL_ACCESS_KEY_PATH = YTPANEL_DIR_PATH.resolve("INITIAL_ACCESS_KEY.txt");
+    public static final Path MCDR_BRIDGE_FLAG_PATH = YTPANEL_DIR_PATH.resolve(".mcdr_bridge_active");
+
+    static {
+        VERSION = Utils.readPropertyValueFromResources("ytpanel.properties", "version");
+        JAVALIN_VERSION = Utils.readPropertyValueFromResources("META-INF/maven/io.javalin/javalin/pom.properties", "version");
+    }
+
+    private final ConfigManager configManager;
+    public final Loggable logger;
+
+    private final Uptimer uptimer;
+    private final ScheduledTaskManager scheduledTaskManager;
+    private final MapRenderManager mapRenderManager;
+    private final MonitorManager monitorManager;
+    private final ActivityManager activityManager;
+    private final ExtensionManager extensionManager;
+    private final OidcManager oidcManager;
+    private final RemoteServerManager remoteServerManager;
+    private final WebServer webServer;
+    private YTPanelServer server;
+    private LogListenerManager logListenerManager;
+
+    public YTPanel(ConfigManager configManager, Loggable logger) {
+        this.configManager = configManager;
+        this.logger = logger;
+        uptimer = new Uptimer();
+
+        // Initialize YTPanel directory
+        try {
+            init();
+        } catch (IOException e) {
+            logger.error("Failed to initialize YTPanel directories: " + e.getMessage());
+            throw new RuntimeException("YTPanel initialization failed", e);
+        }
+
+        // Initialize scheduled task manager
+        scheduledTaskManager = new ScheduledTaskManager(this);
+
+        // Initialize map renderer
+        mapRenderManager = new MapRenderManager(this);
+
+        // Initialize monitor service
+        monitorManager = new MonitorManager(this);
+
+        // Initialize activity recorder
+        activityManager = new ActivityManager(this);
+
+        // Initialize inventory poller
+        YTPanelPlayerInventoryChangeEvent.registerPoller(this);
+
+        // Initialize extensions
+        extensionManager = new ExtensionManager(this);
+
+        // Initialize oidc
+        oidcManager = new OidcManager();
+
+        // Initialize remote server connections
+        remoteServerManager = new RemoteServerManager();
+
+        // Setup web server
+        webServer = new WebServer(this);
+    }
+
+    private void init() throws IOException {
+        // Create YTPanel directory
+        File ytpanelDir = YTPANEL_DIR_PATH.toFile();
+        if(!ytpanelDir.exists() && !ytpanelDir.mkdir()) {
+            throw new IOException("Cannot initialize ytpanel directory.");
+        }
+        // Create .tmp directory
+        File tmpDir = TMP_DIR_PATH.toFile();
+        if(!tmpDir.exists() && !tmpDir.mkdir()) {
+            throw new IOException("Cannot initialize ytpanel/.tmp directory.");
+        }
+        if(tmpDir.list().length > 0) {
+            Utils.clearDirectoryRecursively(tmpDir.toPath());
+        }
+        File extensionsDir = EXTENSIONS_DIR_PATH.toFile();
+        if(!extensionsDir.exists() && !extensionsDir.mkdir()) {
+            throw new IOException("Cannot initialize ytpanel/extensions directory.");
+        }
+        File mapDataDir = MAP_DATA_PATH.toFile();
+        if(!mapDataDir.exists() && !mapDataDir.mkdir()) {
+            throw new IOException("Cannot initialize ytpanel/mapdata directory.");
+        }
+        // Remove access key txt file if exists
+        File initialAccessKeyFile = INITIAL_ACCESS_KEY_PATH.toFile();
+        if(initialAccessKeyFile.exists() && !initialAccessKeyFile.delete()) {
+            throw new IOException("Cannot delete ytpanel/INITIAL_ACCESS_KEY.txt file, please delete it manually for your server security.");
+        }
+    }
+
+    public void onTick() {
+        TPS.onTick();
+    }
+
+    public YTPanelConfiguration getConfig() {
+        return configManager.get();
+    }
+
+    public void setConfig(YTPanelConfiguration config) {
+        configManager.set(config);
+    }
+
+    public boolean initializeAccessKey() {
+        boolean initialAccessKeyGenerated = false;
+        YTPanelConfiguration config = getConfig();
+        if(config.accessKey == null || config.accessKey.isBlank()) {
+            // Generate access key and then store it into the config
+            final String accessKey = Utils.generateRandomCharSequence(16, true);
+            config.accessKey = AccessKeyHasher.hash(accessKey);
+            setConfig(config);
+
+            // Store the plaintext access key into the temp file
+            try {
+                Utils.writeTextFile(INITIAL_ACCESS_KEY_PATH, Constants.INITIAL_ACCESS_KEY_TEMPLATE + accessKey);
+            } catch (IOException e) {
+                logger.error("Failed to write the initial access key into INITIAL_ACCESS_KEY.txt: "+ e.getMessage());
+                throw new RuntimeException("Plaintext initial access key storage failed", e);
+            }
+            initialAccessKeyGenerated = true;
+        } else {
+            String wrappedKey = AccessKeyHasher.wrapLegacyIfNeeded(config.accessKey);
+            if(wrappedKey != null) {
+                config.accessKey = wrappedKey;
+                setConfig(config);
+                logger.warn("Legacy MD5 access key hash detected and wrapped with bcrypt. Log in to the panel once to complete the migration to native bcrypt.");
+            }
+        }
+        if(config.salt == null || config.salt.isBlank()) {
+            // Generate salt and then store it into the config
+            config.salt = Utils.generateRandomCharSequence(6, true);
+            setConfig(config);
+        }
+        return initialAccessKeyGenerated;
+    }
+
+    public Uptimer getUptimer() {
+        return uptimer;
+    }
+
+    public ScheduledTaskManager getScheduledTaskManager() {
+        return scheduledTaskManager;
+    }
+
+    public MapRenderManager getMapRenderManager() {
+        return mapRenderManager;
+    }
+
+    public MonitorManager getMonitorManager() {
+        return monitorManager;
+    }
+
+    public ActivityManager getActivityManager() {
+        return activityManager;
+    }
+
+    public ExtensionManager getExtensionManager() {
+        return extensionManager;
+    }
+
+    public OidcManager getOidcManager() {
+        return oidcManager;
+    }
+
+    public RemoteServerManager getRemoteServerManager() {
+        return remoteServerManager;
+    }
+
+    public WebServer getWebServer() {
+        return webServer;
+    }
+
+    public void setServer(YTPanelServer server) {
+        this.server = server;
+        scheduledTaskManager.start();
+        extensionManager.loadExtensions();
+    }
+
+    public YTPanelServer getServer() {
+        return server;
+    }
+
+    public void setLogListenerManager(LogListenerManager manager) {
+        logListenerManager = manager;
+    }
+
+    public LogListenerManager getLogListenerManager() {
+        return logListenerManager;
+    }
+
+    public void stop() {
+        if(webServer != null) {
+            try {
+                webServer.stop();
+            } catch (Exception e) {
+                logger.error("Failed to stop web server: " + e.getMessage());
+            }
+        }
+
+        if(remoteServerManager != null) {
+            remoteServerManager.shutdown();
+        }
+
+        if(extensionManager != null) {
+            extensionManager.unloadExtensions();
+        }
+
+        if(scheduledTaskManager != null) {
+            scheduledTaskManager.shutdown();
+        }
+
+        if(mapRenderManager != null) {
+            mapRenderManager.shutdown();
+        }
+
+        if(monitorManager != null) {
+            monitorManager.shutdown();
+        }
+
+        if(activityManager != null) {
+            activityManager.shutdown();
+        }
+
+        if(oidcManager != null) {
+            oidcManager.shutdown();
+        }
+
+        YTPanelPlayerInventoryChangeEvent.shutdown();
+    }
+
+    public String getStatus() {
+        String webServerHost = getConfig().webServerHost;
+        if(webServerHost == null || webServerHost.isBlank()) {
+            webServerHost = YTPanelConfiguration.defaultConfig.webServerHost;
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("§6§lYTPanel §r§fStatus\n");
+        sb.append("§r§7Version: §f").append(VERSION).append("\n");
+        sb.append("§r§7Status: ").append(getWebServer().isRunning() ? "§aRunning" : "§cStopped").append("\n");
+        sb.append("§r§7Host: §f").append(webServerHost).append("\n");
+        sb.append("§r§7Port: §f").append(getConfig().webServerPort).append("\n");
+        sb.append("§r§7Javalin Version: §f").append(JAVALIN_VERSION);
+        return sb.toString();
+    }
+
+    public static boolean isMCDRBridgeActive() {
+        return MCDR_BRIDGE_FLAG_PATH.toFile().exists();
+    }
+}

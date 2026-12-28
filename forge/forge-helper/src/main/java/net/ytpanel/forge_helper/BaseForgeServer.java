@@ -1,0 +1,180 @@
+package net.ytpanel.forge_helper;
+
+import com.cozooo.dlc_fileops_helper.api.FileOpsHelperApi;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.storage.LevelResource;
+import net.ytpanel.common.YTPanelPlayer;
+import net.ytpanel.common.YTPanelPlugin;
+import net.ytpanel.common.YTPanelServer;
+import net.ytpanel.common.ServerType;
+import net.ytpanel.exception.ActLaterException;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.List;
+import java.util.regex.Matcher;
+
+public abstract class BaseForgeServer implements YTPanelServer {
+    protected final MinecraftServer server;
+
+    public BaseForgeServer(MinecraftServer server) {
+        this.server = server;
+    }
+
+    @Override
+    public ServerType getServerType() {
+        return ServerType.FORGE;
+    }
+
+    @Override
+    public String getMotd() {
+        return server.getMotd();
+    }
+
+    @Override
+    public void setMotd(String motd) throws IOException {
+        // Call setMotd() first
+        server.setMotd(motd);
+        // Directly modify motd in server.properties
+        String formatted = motd.replaceAll("\n", Matcher.quoteReplacement("\\n"));
+        YTPanelServer.writePropertiesContent(YTPanelServer.getPropertiesContent().replaceAll("motd=.+", Matcher.quoteReplacement("motd="+ formatted)));
+    }
+
+    @Override
+    public String getVersion() {
+        return server.getServerVersion();
+    }
+
+    @Override
+    public int getPort() {
+        return server.getPort();
+    }
+
+    @Override
+    public String getCurrentSaveName() {
+        return server.getWorldPath(LevelResource.LEVEL_DATA_FILE).getParent().getFileName().toString();
+    }
+
+    @Override
+    public void saveAll() {
+        server.saveEverything(true, true, true);
+    }
+
+    @Override
+    public int getMaxPlayerCount() {
+        return server.getMaxPlayers();
+    }
+
+    @Override
+    public YTPanelPlayer getPlayer(String uuid) {
+        for(YTPanelPlayer player : getPlayers()) {
+            if(player.getUUID().equals(uuid)) {
+                return player;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public void removePlayerData(String uuid) throws IOException {
+        final Path playerDataFolder = server.getWorldPath(LevelResource.PLAYER_DATA_DIR);
+        Files.deleteIfExists(playerDataFolder.resolve(uuid +".dat"));
+        Files.deleteIfExists(playerDataFolder.resolve(uuid +".dat_old"));
+    }
+
+    @Override
+    public void sendServerCommand(String command) {
+        Commands manager = server.getCommands();
+        CommandSourceStack source = server.createCommandSourceStack();
+        manager.performPrefixedCommand(source, command);
+    }
+
+    @Override
+    public void sendServerChat(String text) {
+        server.execute(() -> server.getPlayerList().broadcastSystemMessage(
+                Component.translatable("chat.type.announcement", "Server", text),
+                false
+        ));
+    }
+
+    @Override
+    public void reload() {
+        // directly execute /reload
+        sendServerCommand("reload");
+    }
+
+    @Override
+    public void stop() {
+        server.halt(false);
+    }
+
+    @Override
+    public Path getPluginsPath() {
+        return Paths.get("").resolve("mods").toAbsolutePath();
+    }
+
+    @Override
+    public void togglePlugin(String fileName, boolean enabled) throws IOException, ActLaterException {
+        Path modsPath = getPluginsPath();
+        Path originalPath = modsPath.resolve(fileName);
+        if(!Files.exists(originalPath)) {
+            throw new NoSuchFileException("Mod file not found: " + fileName);
+        }
+
+        final boolean isActuallyDisabled = fileName.endsWith(YTPanelPlugin.DISABLED_SUFFIX);
+
+        if(isActuallyDisabled && enabled) {
+            // Rename from .jar.disabled to .jar
+            Path newPath = modsPath.resolve(fileName.replaceAll("\\"+ YTPanelPlugin.DISABLED_SUFFIX +"$", ""));
+            try {
+                Files.move(originalPath, newPath);
+            } catch (Exception e) {
+                FileOpsHelperApi.scheduleMove(originalPath.toString(), newPath.toString(), true);
+                throw new ActLaterException();
+            }
+        } else if(!isActuallyDisabled && !enabled) {
+            // Rename from .jar to .jar.disabled
+            Path newPath = modsPath.resolve(fileName + YTPanelPlugin.DISABLED_SUFFIX);
+            try {
+                Files.move(originalPath, newPath);
+            } catch (Exception e) {
+                FileOpsHelperApi.scheduleMove(originalPath.toString(), newPath.toString(), true);
+                throw new ActLaterException();
+            }
+        } else if(!isActuallyDisabled) {
+            // Cancel the pending operation of renaming from .jar to .jar.disabled
+            Path targetPath = modsPath.resolve(fileName + YTPanelPlugin.DISABLED_SUFFIX);
+            FileOpsHelperApi.cancelPendingOperationsByTarget(List.of(targetPath.toString()));
+            throw new ActLaterException();
+        }
+    }
+
+    @Override
+    public void deletePlugin(String fileName) throws IOException, ActLaterException {
+        Path modsPath = getPluginsPath();
+        Path filePath = modsPath.resolve(fileName);
+
+        if(!Files.exists(filePath)) {
+            // Try with .disabled suffix
+            filePath = modsPath.resolve(fileName + YTPanelPlugin.DISABLED_SUFFIX);
+        }
+
+        if(!Files.exists(filePath)) {
+            throw new NoSuchFileException("Mod file not found: " + fileName);
+        }
+
+        try {
+            Files.delete(filePath);
+        } catch (Exception e) {
+            FileOpsHelperApi.scheduleDelete(List.of(filePath.toString()));
+            throw new ActLaterException();
+        }
+    }
+}
+

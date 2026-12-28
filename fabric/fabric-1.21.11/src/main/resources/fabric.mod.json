@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "ytpanel",
+  "version": "${version}",
+  "name": "YTPanel",
+  "description": "A Minecraft server management panel",
+  "authors": [
+    "NriotHrreion"
+  ],
+  "contact": {
+    "homepage": "https://opanel.cn",
+    "issues": "https://github.com/opanel-mc/ytpanel/issues",
+    "sources": "https://github.com/opanel-mc/ytpanel"
+  },
+  "license": "CC0-1.0",
+  "icon": "assets/ytpanel/icon.png",
+  "environment": "server",
+  "entrypoints": {
+    "server": [
+      "net.ytpanel.fabric_1_21_11.Main"
+    ]
+  },
+  "mixins": [
+    "ytpanel.mixin.json",
+    "ytpanel-1.21.11.mixin.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${fabric_loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=21",
+    "fabric-api": "*",
+    "fabric-message-api-v1": "*"
+  }
+}

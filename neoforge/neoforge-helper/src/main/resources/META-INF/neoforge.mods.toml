@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="GPL-3.0"
+issueTrackerURL="https://github.com/opanel-mc/ytpanel/issues"
+[[mods]]
+modId="ytpanel"
+version="${mod_version}"
+displayName="YTPanel"
+displayURL="https://opanel.cn"
+logoFile= "icon.png"
+authors="NriotHrreion"
+description='''
+A Minecraft server management panel
+'''
+
+[[dependencies.ytpanel]]
+    modId="neoforge"
+    type="required"
+    versionRange="[${neo_version},)"
+    ordering="NONE"
+    side="BOTH"
+[[dependencies.ytpanel]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"

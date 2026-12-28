@@ -1,0 +1,83 @@
+import com.github.jk1.license.render.TextReportRenderer
+
+plugins {
+    id 'org.jetbrains.gradle.plugin.idea-ext' version '1.4.1'
+    id 'net.fabricmc.fabric-loom' version '1.15-SNAPSHOT' apply false
+    id 'com.github.jk1.dependency-license-report' version '2.9'
+    id 'com.gradleup.nmcp.aggregation' version '1.6.1'
+    id 'java'
+}
+
+repositories {
+    mavenCentral()
+}
+
+licenseReport {
+    renderers = [new TextReportRenderer('ThirdPartyNotices.txt')]
+}
+
+allprojects {
+    apply plugin: 'java'
+
+    group = project.group
+    version = project.version
+
+    java {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(17)
+        }
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+    }
+}
+
+subprojects {
+    if (projectDir.parentFile == rootProject.file('paper')) {
+        // The general PaperMC repository also supplies transitive dependencies.
+        // Use the dedicated repository for the Paper and Folia APIs.
+        repositories {
+            exclusiveContent {
+                forRepository {
+                    maven {
+                        name = 'PaperAPI'
+                        url = 'https://repo.papermc.io/repository/maven-public/'
+                    }
+                }
+                filter {
+                    includeModule 'io.papermc.paper', 'paper-api'
+                    includeModule 'com.destroystokyo.paper', 'paper-api'
+                    includeModule 'dev.folia', 'folia-api'
+                }
+            }
+        }
+    }
+
+    pluginManager.withPlugin('com.gradleup.shadow') {
+        tasks.named('shadowJar') {
+            relocate 'org.h2', 'net.ytpanel.deps.h2'
+            relocate 'at.favre.lib', 'net.ytpanel.deps.favre'
+            // The private H2 driver must not be discovered by other mods through JDBC's ServiceLoader.
+            exclude 'META-INF/services/java.sql.Driver'
+        }
+    }
+}
+
+nmcpAggregation {
+    centralPortal {
+        username = providers.environmentVariable('CENTRAL_PORTAL_USERNAME')
+                .getOrElse('')
+        password = providers.environmentVariable('CENTRAL_PORTAL_PASSWORD')
+                .getOrElse('')
+
+        publishingType = 'AUTOMATIC'
+        publicationName = "cn.ytpanel:ytpanel-api:${version}"
+    }
+}
+
+dependencies {
+    nmcpAggregation project(':api')
+}
+
+apply from: 'frontend.gradle'

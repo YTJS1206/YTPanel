@@ -1,0 +1,154 @@
+package net.ytpanel.controller.api;
+
+import io.javalin.http.Context;
+import io.javalin.http.Handler;
+import io.javalin.http.HttpStatus;
+import io.javalin.validation.ValidationException;
+
+import net.ytpanel.YTPanel;
+import net.ytpanel.config.YTPanelConfiguration;
+import net.ytpanel.controller.BaseController;
+import net.ytpanel.web.AccessKeyHasher;
+import net.ytpanel.web.JwtManager;
+import net.ytpanel.web.LoginAttemptTracker;
+
+import java.util.concurrent.TimeUnit;
+
+public class AuthController extends BaseController {
+    private final LoginAttemptTracker loginAttemptTracker = new LoginAttemptTracker();
+
+    public AuthController(YTPanel plugin) {
+        super(plugin);
+    }
+
+    private boolean isCredentialInitialized(YTPanelConfiguration config) {
+        return config.accessKey != null
+                && !config.accessKey.isBlank()
+                && config.salt != null
+                && !config.salt.isBlank();
+    }
+
+    public Handler login = ctx -> {
+        ctx.header("Cache-Control", "no-store");
+        final YTPanelConfiguration config = plugin.getConfig();
+        if(config.oidcEnabled) {
+            sendResponse(ctx, HttpStatus.FORBIDDEN, "Secret login is disabled when OIDC is enabled.");
+            return;
+        }
+        if(!isCredentialInitialized(config)) {
+            sendResponse(ctx, HttpStatus.SERVICE_UNAVAILABLE, "Panel credential is not initialized.");
+            return;
+        }
+
+        RequestBodyType reqBody;
+        try {
+            reqBody = ctx.bodyValidator(RequestBodyType.class)
+                    .check(body -> AccessKeyHasher.isValidInputLength(body.accessKey()), "Access key is invalid.")
+                    .get();
+        } catch (ValidationException e) {
+            sendBodyValidationError(ctx, e);
+            return;
+        }
+
+        final String reqIp = getIpAndCheck(ctx);
+        if(reqIp == null) return;
+
+        String activeHashedKey;
+        try(AccessKeyHasher.RequestSlot slot = AccessKeyHasher.tryAcquireRequestSlot()) {
+            if(slot == null) {
+                ctx.header("Retry-After", "1");
+                sendResponse(ctx, HttpStatus.TOO_MANY_REQUESTS, "Too many authentication requests are in progress.");
+                return;
+            }
+
+            AccessKeyHasher.VerifyResult verifyResult = AccessKeyHasher.verify(reqBody.accessKey(), config.accessKey);
+            if(verifyResult == AccessKeyHasher.VerifyResult.INVALID) {
+                recordFailedLogin(ctx, reqIp);
+                return;
+            }
+
+            loginAttemptTracker.recordSuccess(reqIp);
+
+            activeHashedKey = config.accessKey;
+            if(verifyResult == AccessKeyHasher.VerifyResult.VALID_NEEDS_UPGRADE) {
+                activeHashedKey = AccessKeyHasher.hash(reqBody.accessKey());
+                config.accessKey = activeHashedKey;
+                plugin.setConfig(config);
+            }
+        }
+
+        String token = JwtManager.generateToken(activeHashedKey, config.salt);
+        // Context.cookie() provided by Javalin called List.removeFirst() method.
+        // But the method was introduced in Java 21, so if YTPanel is running under
+        // Java versions lower than 21, this method will throw a NoSuchMethodError.
+        //
+        // Just simply catch it and do nothing.
+        try {
+            ctx.cookie(JwtManager.createCookie("token", token, (int) TimeUnit.DAYS.toSeconds(1), config.cookieSecure));
+        } catch (NoSuchMethodError e) {
+            //
+        }
+        sendResponse(ctx, HttpStatus.OK);
+    };
+
+    public Handler checkAuth = ctx -> {
+        String token = ctx.cookie("token"); // jws
+        final String hashedRealKey = plugin.getConfig().accessKey;
+        if(token == null) {
+            sendResponse(ctx, HttpStatus.UNAUTHORIZED, "Token is missing.");
+            return;
+        }
+        if(!JwtManager.verifyToken(token, hashedRealKey, plugin.getConfig().salt)) {
+            ctx.removeCookie("token");
+            sendResponse(ctx, HttpStatus.UNAUTHORIZED, "Token is invalid.");
+            return;
+        }
+        sendResponse(ctx, HttpStatus.OK);
+    };
+
+    public Handler logout = ctx -> {
+        String token = ctx.cookie("token");
+        if(token != null) {
+            YTPanelConfiguration config = plugin.getConfig();
+            JwtManager.revokeToken(token, config.accessKey, config.salt);
+        }
+        ctx.removeCookie("token");
+        sendResponse(ctx, HttpStatus.OK);
+    };
+
+    private record RequestBodyType(String accessKey) {}
+
+    private String getIpAndCheck(Context ctx) {
+        final String reqIp = getClientIp(ctx);
+        if(reqIp == null || reqIp.isBlank()) {
+            sendResponse(ctx, HttpStatus.FORBIDDEN, "Cannot determine client IP address.");
+            return null;
+        }
+        LoginAttemptTracker.Result result = loginAttemptTracker.check(reqIp);
+        if(result.status() != LoginAttemptTracker.Status.ALLOWED) {
+            sendThrottleResponse(ctx, result);
+            return null;
+        }
+        return reqIp;
+    }
+
+    private void recordFailedLogin(Context ctx, String reqIp) {
+        LoginAttemptTracker.Result result = loginAttemptTracker.recordFailure(reqIp);
+        if(result.status() != LoginAttemptTracker.Status.ALLOWED) {
+            sendThrottleResponse(ctx, result);
+            return;
+        }
+
+        plugin.logger.warn("A failed login request from "+ reqIp +" (Failed for "+ result.failedAttempts() +" times)");
+        sendResponse(ctx, HttpStatus.UNAUTHORIZED);
+    }
+
+    private void sendThrottleResponse(Context ctx, LoginAttemptTracker.Result result) {
+        if(result.status() == LoginAttemptTracker.Status.BANNED) {
+            sendResponse(ctx, HttpStatus.FORBIDDEN, "The Ip is banned temporarily.");
+        } else {
+            ctx.header("Retry-After", Long.toString(result.retryAfterSeconds()));
+            sendResponse(ctx, HttpStatus.TOO_MANY_REQUESTS, "Too many login sources are being tracked.");
+        }
+    }
+}

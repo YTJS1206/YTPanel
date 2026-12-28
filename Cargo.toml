@@ -1,0 +1,76 @@
+[package]
+name = "ytpanel-pumpkin"
+version.workspace = true
+edition = "2024"
+description = "A Minecraft server management panel"
+authors = ["NriotHrreion"]
+
+[workspace.package]
+version = "2.3.0-pre4"
+
+[lib]
+path = "pumpkin/lib.rs"
+crate-type = ["cdylib"]
+
+[workspace]
+members = ["pumpkin/assets"]
+exclude = ["frontend/wasm-lib"]
+resolver = "3"
+
+[dependencies]
+arc-swap = "1"
+axum = { version = "0.8", features = ["http1", "json", "multipart", "tokio", "ws"] }
+axum-extra = { version = "0.10", features = ["cookie"] }
+base64 = "0.22"
+bcrypt = "0.19"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+croner = "4"
+flate2 = "1"
+futures-util = "0.3"
+getrandom = "0.3"
+hmac = "0.12"
+image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "tiff"] }
+md5 = "0.8"
+mime_guess = "2"
+ytpanel-pumpkin-assets = { path = "pumpkin/assets" }
+percent-encoding = "2"
+pumpkin = { git = "https://github.com/Pumpkin-MC/Pumpkin.git", tag = "0.2.2+26.3-26.60", package = "pumpkin-core" }
+pumpkin-api-macros = { git = "https://github.com/Pumpkin-MC/Pumpkin.git", tag = "0.2.2+26.3-26.60", package = "pumpkin-api-macros" }
+pumpkin-config = { git = "https://github.com/Pumpkin-MC/Pumpkin.git", tag = "0.2.2+26.3-26.60", package = "pumpkin-config" }
+pumpkin-data = { git = "https://github.com/Pumpkin-MC/Pumpkin.git", tag = "0.2.2+26.3-26.60", package = "pumpkin-data" }
+pumpkin-inventory = { git = "https://github.com/Pumpkin-MC/Pumpkin.git", tag = "0.2.2+26.3-26.60", package = "pumpkin-inventory" }
+pumpkin-nbt = { git = "https://github.com/Pumpkin-MC/Pumpkin.git", tag = "0.2.2+26.3-26.60", package = "pumpkin-nbt" }
+pumpkin-util = { git = "https://github.com/Pumpkin-MC/Pumpkin.git", tag = "0.2.2+26.3-26.60", package = "pumpkin-util" }
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "json"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+sha2 = "0.10"
+subtle = "2"
+sysinfo = { version = "0.39", default-features = false, features = ["system", "network", "disk"] }
+thiserror = "2"
+time = "0.3"
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
+tokio-util = { version = "0.7", features = ["io", "rt"] }
+toml_edit = "0.25"
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.6", features = ["cors", "trace"] }
+tracing = "0.1"
+uuid = { version = "1", features = ["serde"] }
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
+
+[dev-dependencies]
+tokio-tungstenite = "0.29"
+
+# Pumpkin's debug rlib exceeds MSVC's 4 GiB COFF archive limit when full debug
+# information is enabled. YTPanel itself keeps the normal dev profile.
+[profile.dev.package.pumpkin-core]
+debug = 0
+
+# Native plugins share Tokio handles with the release-built Pumpkin server.
+# Mio's debug-only fields change their layout, so match the host even in dev builds.
+[profile.dev.package.mio]
+debug-assertions = false
+
+[profile.release] 
+lto = true

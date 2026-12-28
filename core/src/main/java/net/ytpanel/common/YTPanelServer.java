@@ -1,0 +1,129 @@
+package net.ytpanel.common;
+
+import net.ytpanel.YTPanel;
+import net.ytpanel.storage.Storage;
+import net.ytpanel.storage.StorageKey;
+import net.ytpanel.utils.Utils;
+
+import java.io.File;
+import java.io.IOException;
+import java.net.UnknownHostException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.*;
+
+public interface YTPanelServer {
+    Path serverPropertiesPath = Paths.get("").resolve("server.properties");
+    Path serverIconPath = Paths.get("").resolve("server-icon.png");
+
+    ServerType getServerType();
+
+    default byte[] getFavicon() {
+        if(!Files.exists(serverIconPath)) return null;
+        try {
+            return Files.readAllBytes(serverIconPath);
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    default void setFavicon(byte[] iconBytes) throws IOException {
+        Files.write(serverIconPath, iconBytes);
+    }
+
+    String getMotd();
+    void setMotd(String motd) throws IOException;
+    String getVersion();
+    int getPort();
+    List<YTPanelSave> getSaves();
+    YTPanelSave getSave(String saveName);
+    String getCurrentSaveName();
+    void saveAll();
+    List<YTPanelPlayer> getOnlinePlayers();
+    List<YTPanelPlayer> getPlayers();
+    int getMaxPlayerCount();
+    YTPanelPlayer getPlayer(String uuid);
+    void removePlayerData(String uuid) throws IOException;
+    List<String> getBannedIps();
+    void banIp(String ip) throws UnknownHostException;
+    void pardonIp(String ip) throws UnknownHostException;
+    boolean isWhitelistEnabled();
+    void setWhitelistEnabled(boolean enabled);
+    YTPanelWhitelist getWhitelist();
+    void sendServerCommand(String command);
+    void sendServerChat(String text);
+    List<String> getCommands();
+    List<String> getCommandTabList(int argIndex, String command);
+    HashMap<String, Object> getGamerules(YTPanelDimension dimension);
+    void setGamerules(YTPanelDimension dimension, HashMap<String, Object> gamerules);
+    void reload();
+    void stop();
+
+    default void restart(int restartDelay) {
+        final String launchCommand = Storage.get().getStoredData(StorageKey.LAUNCH_COMMAND);
+        if(launchCommand == null || launchCommand.isBlank()) {
+            System.err.println("Launch command is not set; restart cancelled and the server was not stopped.");
+            return;
+        }
+        final int delay = restartDelay <= 0 ? 10 : restartDelay;
+
+        try {
+            final Path cwd = Path.of(".").toRealPath();
+
+            String os = System.getProperty("os.name").toLowerCase();
+            String[] command;
+            if(os.contains("win")) { // windows
+                command = new String[] { "cmd.exe", "/c", "start", "", "cmd.exe", "/c", "timeout "+ delay +" > NUL && "+ launchCommand };
+            } else if(os.contains("mac")) { // mac
+                // create launch script file
+                final String scriptContent = """
+                    #!/bin/bash
+                    sleep %d
+                    cd "%s"
+                    %s
+                    rm -- "$0"\
+                    """.formatted(delay, cwd.toAbsolutePath(), launchCommand);
+                Path scriptPath = YTPanel.TMP_DIR_PATH.resolve("temp_restart.command").toAbsolutePath();
+                Utils.writeTextFile(scriptPath, scriptContent);
+
+                // grant access permission
+                Process chmodProcess = new ProcessBuilder("chmod", "+x", scriptPath.toString()).start();
+                chmodProcess.waitFor();
+
+                command = new String[] { "open", scriptPath.toString() };
+            } else { // linux / other servers
+                final String safeLaunchCommand = launchCommand.replace("'", "'\\''");
+                command = new String[] { "bash", "-c", "nohup bash -c 'sleep "+ delay +" && "+ safeLaunchCommand +"'" };
+            }
+
+            new ProcessBuilder(command)
+                .directory(cwd.toFile())
+                .start();
+            stop();
+        } catch (IOException | InterruptedException e) {
+            e.printStackTrace();
+        }
+    }
+
+    long getIngameTime();
+    Path getPluginsPath();
+    List<YTPanelPlugin> getPlugins();
+    void togglePlugin(String fileName, boolean enabled) throws IOException;
+    void deletePlugin(String fileName) throws IOException;
+    YTPanelChunkAccessor getChunkAccessor();
+
+    static String getPropertiesContent() throws IOException {
+        if(!Files.exists(serverPropertiesPath)) {
+            throw new IOException("Cannot find server.properties");
+        }
+        return Utils.readTextFile(serverPropertiesPath);
+    }
+
+    static void writePropertiesContent(String newContent) throws IOException {
+        if(!Files.exists(serverPropertiesPath)) {
+            throw new IOException("Cannot find server.properties");
+        }
+        Utils.writeTextFile(serverPropertiesPath, newContent);
+    }
+}

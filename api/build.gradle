@@ -1,0 +1,74 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'signing'
+    id 'com.gradleup.nmcp'
+}
+
+group = 'cn.ytpanel'
+
+base {
+    archivesName = "${rootProject.name}-api"
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    compileOnlyApi 'io.javalin:javalin:7.2.4'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+
+    withSourcesJar()
+    withJavadocJar()
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+            artifactId = 'ytpanel-api'
+
+            pom {
+                name = 'YTPanel API'
+                description = 'Public API for developing YTPanel extensions'
+                url = 'https://github.com/opanel-mc/ytpanel'
+
+                licenses {
+                    license {
+                        name = 'GNU General Public License v3.0 or later'
+                        url = 'https://www.gnu.org/licenses/gpl-3.0.html'
+                        distribution = 'repo'
+                    }
+                }
+
+                developers {
+                    developer {
+                        name = 'YTPanel Project'
+                        organization = 'YTPanel Project'
+                        organizationUrl = 'https://github.com/opanel-mc'
+                    }
+                }
+
+                scm {
+                    connection = 'scm:git:https://github.com/opanel-mc/ytpanel.git'
+                    developerConnection = 'scm:git:ssh://git@github.com/opanel-mc/ytpanel.git'
+                    url = 'https://github.com/opanel-mc/ytpanel'
+                }
+            }
+        }
+    }
+}
+
+signing {
+    def signingKey = findProperty('signingKey')
+    def signingPassword = findProperty('signingPassword')
+
+    useInMemoryPgpKeys(signingKey, signingPassword)
+    sign publishing.publications.mavenJava
+}

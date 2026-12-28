@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "net.ytpanel.fabric_helper_unmapped.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "server": [
+    "ServerPlayerGameModeMixin",
+    "LevelChunkMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

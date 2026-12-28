@@ -1,0 +1,85 @@
+package net.ytpanel.controller.api;
+
+import io.javalin.http.Handler;
+import io.javalin.http.HttpStatus;
+import net.ytpanel.YTPanel;
+import net.ytpanel.common.YTPanelDimension;
+import net.ytpanel.common.features.PaperRealtimeMotdFeature;
+import net.ytpanel.time.TPS;
+import net.ytpanel.utils.Utils;
+import net.ytpanel.controller.BaseController;
+import oshi.SystemInfo;
+
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.HashMap;
+
+public class InfoController extends BaseController {
+    private final SystemInfo si = new SystemInfo();
+
+    public InfoController(YTPanel plugin) {
+        super(plugin);
+    }
+
+    public Handler getServerInfo = ctx -> {
+        HashMap<String, Object> obj = new HashMap<>();
+        obj.put("favicon", server.getFavicon() != null ? ("/api/icon?t="+ System.currentTimeMillis()) : null);
+        obj.put("motd", Utils.stringToBase64(server.getMotd()));
+        obj.put("port", server.getPort());
+        obj.put("maxPlayerCount", server.getMaxPlayerCount());
+        obj.put("whitelist", server.isWhitelistEnabled());
+        obj.put("uptime", plugin.getUptimer().getCurrent());
+
+        HashMap<String, Object> ingameTimeObj = new HashMap<>();
+        ingameTimeObj.put("current", server.getIngameTime());
+        ingameTimeObj.put("doDaylightCycle", (
+            server.getGamerules(YTPanelDimension.OVERWORLD).get("doDaylightCycle") != null
+            ? server.getGamerules(YTPanelDimension.OVERWORLD).get("doDaylightCycle")
+            : server.getGamerules(YTPanelDimension.OVERWORLD).get("advance_time")
+        ));
+        ingameTimeObj.put("paused", TPS.isPaused());
+        ingameTimeObj.put("mspt", TPS.getRecentMSPT());
+        obj.put("ingameTime", ingameTimeObj);
+
+        HashMap<String, Object> sysObj = new HashMap<>();
+        sysObj.put("os", si.getOperatingSystem().toString());
+        sysObj.put("arch", System.getProperty("os.arch"));
+        sysObj.put("cpuName", si.getHardware().getProcessor().getProcessorIdentifier().getName().trim());
+        sysObj.put("cpuCore", si.getHardware().getProcessor().getPhysicalProcessorCount());
+        sysObj.put("cpuThread", si.getHardware().getProcessor().getLogicalProcessorCount());
+        sysObj.put("memory", si.getHardware().getMemory().getTotal());
+        sysObj.put("jvmMemory", Runtime.getRuntime().maxMemory());
+        sysObj.put("gpus", si.getHardware().getGraphicsCards().stream().map(gpu -> gpu.getName().trim()).toArray());
+        sysObj.put("java", System.getProperty("java.version"));
+        obj.put("system", sysObj);
+
+        if(server instanceof PaperRealtimeMotdFeature feature) {
+            ctx.future(() -> feature.getMotdAsync().thenAccept(realtimeMotd -> {
+                obj.put("realtimeMotd", Utils.stringToBase64(realtimeMotd));
+                sendResponse(ctx, obj);
+            }));
+            return;
+        }
+
+        sendResponse(ctx, obj);
+    };
+
+    public Handler setMotd = ctx -> {
+        try {
+            final String motd = ctx.body();
+            if(motd.isEmpty() || motd.trim().isEmpty()) {
+                sendResponse(ctx, HttpStatus.BAD_REQUEST, "Motd is missing.");
+                return;
+            }
+
+            server.setMotd(Utils.base64ToString(motd));
+            sendResponse(ctx, HttpStatus.OK);
+        } catch (IOException e) {
+            plugin.logger.error("Failed to update motd: " + e.getMessage());
+            sendResponse(ctx, HttpStatus.INTERNAL_SERVER_ERROR, e.getMessage());
+        } catch (IllegalArgumentException e) {
+            plugin.logger.error("Invalid Base64 encoding in motd: " + e.getMessage());
+            sendResponse(ctx, HttpStatus.BAD_REQUEST, "Invalid Base64 encoding in motd.");
+        }
+    };
+}

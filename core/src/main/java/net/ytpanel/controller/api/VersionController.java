@@ -1,0 +1,42 @@
+package net.ytpanel.controller.api;
+
+import io.javalin.http.Handler;
+import net.ytpanel.YTPanel;
+import net.ytpanel.common.YTPanelServer;
+import net.ytpanel.common.features.CodeOfConductFeature;
+import net.ytpanel.config.MapConfiguration;
+import net.ytpanel.controller.BaseController;
+import net.ytpanel.storage.Storage;
+import net.ytpanel.storage.StorageKey;
+
+import java.io.ByteArrayInputStream;
+import java.util.HashMap;
+import java.util.Properties;
+
+public class VersionController extends BaseController {
+    private MapConfiguration mapConfig;
+
+    public VersionController(YTPanel plugin) {
+        super(plugin);
+
+        mapConfig = Storage.get().getStoredData(StorageKey.MAP_CONFIG);
+    }
+
+    public Handler getVersionInfo = ctx -> {
+        HashMap<String, Object> obj = new HashMap<>();
+        obj.put("serverType", server.getServerType().getName());
+        obj.put("version", server.getVersion());
+        obj.put("map", mapConfig.enabled);
+        obj.put("mcdr", YTPanel.isMCDRBridgeActive());
+        obj.put("monitorHistoryEnabled", plugin.getMonitorManager().isHistoryAvailable());
+        if(server instanceof CodeOfConductFeature) {
+            Properties properties = new Properties();
+            properties.load(new ByteArrayInputStream(YTPanelServer.getPropertiesContent().getBytes()));
+            String enableCodeOfConductValue = properties.getProperty("enable-code-of-conduct");
+            obj.put("codeOfConduct", enableCodeOfConductValue != null && enableCodeOfConductValue.equals("true"));
+        } else {
+            obj.put("codeOfConduct", false);
+        }
+        sendResponse(ctx, obj);
+    };
+}

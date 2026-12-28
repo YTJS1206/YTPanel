@@ -1,0 +1,10 @@
+[package]
+name = "ytpanel-pumpkin-assets"
+version.workspace = true
+edition = "2024"
+description = "Embedded frontend assets for YTPanel's Pumpkin plugin"
+publish = false
+build = "build.rs"
+
+[dependencies]
+rust-embed = { version = "8", features = ["compression", "debug-embed", "deterministic-timestamps"] }
