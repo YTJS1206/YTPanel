@@ -85,6 +85,10 @@ YTPanel 扩展可以在不修改 YTPanel 本体的情况下添加自定义后端
 
 [<img src="./images/friends/rainyun.png" width="300"/>](https://rainyun.com/ytpanel_)
 
+## 上游来源
+
+本仓库基于上游 [YTPanel](https://github.com/opanel-mc/ytpanel) 项目（YTPanel Project，GPL-3.0）修改而来，原有版权与许可证声明均已保留。多服务器支持等改动由本仓库维护。
+
 ## 许可
 
 [GPL-3.0](./LICENSE)

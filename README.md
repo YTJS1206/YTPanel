@@ -86,6 +86,10 @@ environment variables, and standalone Pumpkin builds.
 
 [<img src="./images/friends/rainyun.png" width="300"/>](https://rainyun.com/ytpanel_)
 
+## Attribution
+
+This repository is based on the upstream [YTPanel](https://github.com/opanel-mc/ytpanel) project by the YTPanel Project, licensed under GPL-3.0. Original copyright and license notices are retained. Multi-server support and other changes in this fork are maintained here.
+
 ## License
 
 [GPL-3.0](./LICENSE)
