@@ -37,7 +37,7 @@ const assets = readdirSync(assetsDir)
   .filter((name) => name.endsWith(".jar"))
   .sort();
 const invalidAssets = assets.filter(
-  (name) => !/^ytpanel-[A-Za-z0-9._+-]+\.jar$/.test(name),
+  (name) => !/^YTPanel-[A-Za-z0-9._+-]+\.jar$/.test(name),
 );
 
 if(invalidAssets.length > 0) {

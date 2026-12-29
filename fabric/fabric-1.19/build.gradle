@@ -78,7 +78,7 @@ remapJar {
     dependsOn shadowJar
     mustRunAfter shadowJar
     inputFile.set(shadowJar.archiveFile)
-    archiveBaseName.set(baseName +"-build")
+    archiveBaseName.set(baseName)
     destinationDirectory.set(file("${rootProject.projectDir}/build/libs"))
 }
 

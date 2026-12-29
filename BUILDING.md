@@ -67,7 +67,7 @@ simultaneously in the same checkout.
 
 Each module packages `client/` as `ytpanel-web/` and places the matching
 `vinext-rsc-compatibility-id` at the JAR resource root. Final JARs remain under
-the root `build/libs`, for example `ytpanel-paper-26.1-build-2.2.4.jar`.
+the root `build/libs`, for example `YTPanel-paper-26.1-2.2.4.jar`.
 Inventory textures are bundled only for the configured versions; map assets and
 Minecraft translations retain their shared generation strategy.
 

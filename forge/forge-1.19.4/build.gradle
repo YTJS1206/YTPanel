@@ -73,7 +73,7 @@ shadowJar {
     configurations = [project.configurations.shadowImplementation]
     mergeServiceFiles()
 
-    archiveBaseName.set(baseName +"-build")
+    archiveBaseName.set(baseName)
     archiveClassifier.set('dev')
 
     relocate 'org.eclipse.jetty', 'net.ytpanel.deps.jetty'
@@ -92,7 +92,7 @@ shadowJar {
 renamer.mappings.from minecraft.dependency.toSrgFile
 
 def reobfShadowJar = renamer.classes(tasks.named('shadowJar', Jar)) {
-    output = file("${rootProject.projectDir}/build/libs/${baseName}-build-${rootProject.version}.jar")
+    output = file("${rootProject.projectDir}/build/libs/${baseName}-${rootProject.version}.jar")
 }
 
 idea.module { downloadJavadoc = downloadSources = true }

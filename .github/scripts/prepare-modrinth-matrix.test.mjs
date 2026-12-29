@@ -36,7 +36,7 @@ function prepareMatrix(t, assets, versionOverrides = {}, { localVersionList = fa
   fs.writeFileSync(path.join(source, "gradle.properties"), "version=2.2.14");
   for(const target of assets) {
     const version = versionOverrides[target] ?? "2.2.14";
-    fs.writeFileSync(path.join(root, `ytpanel-${target}-build-${version}.jar`), "fixture");
+    fs.writeFileSync(path.join(root, `YTPanel-${target}-${version}.jar`), "fixture");
   }
   const supportedVersionListUrl = (() => {
     if(!localVersionList) {
@@ -92,7 +92,7 @@ test("a stale JAR fails validation even when its target has no source module", (
     "fabric-26.4": "2.2.13",
   });
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /ytpanel-fabric-26\.4-build-2\.2\.13\.jar contains version 2\.2\.13, expected 2\.2\.14/);
+  assert.match(result.stderr, /YTPanel-fabric-26\.4-2\.2\.13\.jar contains version 2\.2\.13, expected 2\.2\.14/);
   assert.equal(result.matrix, null);
 });
 

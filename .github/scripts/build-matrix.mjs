@@ -25,7 +25,7 @@ export function createBuildMatrix(root = repositoryDir) {
       const properties = fs.readFileSync(path.join(root, platform, target, "gradle.properties"), "utf8");
       const baseName = properties.match(/^baseName=(.+)$/m)?.[1].trim();
       if(!baseName) throw new Error(`Missing baseName for ${target}`);
-      include.push({ target, artifact: `${baseName}-build-${version}` });
+      include.push({ target, artifact: `${baseName}-${version}` });
     }
   }
   if(!include.length) throw new Error("No Java build targets registered");

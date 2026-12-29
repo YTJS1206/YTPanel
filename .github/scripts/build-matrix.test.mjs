@@ -15,7 +15,7 @@ test("matrix covers every version module with unique final artifact names", () =
   assert.deepEqual(matrix.include.map((entry) => entry.target).sort(), onDisk.sort());
   assert.equal(new Set(matrix.include.map((entry) => entry.artifact)).size, onDisk.length);
   for(const entry of matrix.include) {
-    assert.equal(entry.artifact, `YTPanel-${entry.target}-build-${version}`);
+    assert.equal(entry.artifact, `YTPanel-${entry.target}-${version}`);
   }
 });
 

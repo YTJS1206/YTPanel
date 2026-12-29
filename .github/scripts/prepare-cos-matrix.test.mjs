@@ -12,7 +12,7 @@ function prepareMatrix(t, {
   version = "2.3.0",
   tag = "v2.3.0",
   packageName = "ytpanel-pumpkin",
-  assets = ["ytpanel-paper-26.1-build-2.3.0.jar", "ytpanel-fabric-26.1-build-2.3.0.jar"],
+  assets = ["YTPanel-paper-26.1-2.3.0.jar", "YTPanel-fabric-26.1-2.3.0.jar"],
 } = {}) {
   const tempRoot = path.resolve(tmpdir());
   const directory = fs.mkdtempSync(path.join(tempRoot, "ytpanel-cos-matrix-"));
@@ -85,7 +85,7 @@ test("combines release JARs with five correctly named Pumpkin build artifacts", 
 test("preserves prerelease and build metadata versions with or without a v tag prefix", (t) => {
   const version = "2.3.0-rc.1+build.7";
   for(const tag of [version, `v${version}`]) {
-    const result = prepareMatrix(t, { version, tag, assets: [`ytpanel-paper-26.1-build-${version}.jar`] });
+    const result = prepareMatrix(t, { version, tag, assets: [`YTPanel-paper-26.1-${version}.jar`] });
     assert.equal(result.status, 0, result.stderr);
     const uploads = JSON.parse(result.outputs.matrix).include;
     assert(uploads.some(({ asset }) => asset === `ytpanel-pumpkin-x86_64-pc-windows-msvc-build-${version}.dll`));

@@ -45,12 +45,12 @@ if(jarNames.length === 0) {
 }
 
 for(const asset of jarNames) {
-  if(asset === `ytpanel-${releaseVersion}.jar`) {
+  if(asset === `YTPanel-${releaseVersion}.jar`) {
     console.log(`Ignoring root project jar ${asset}`);
     continue;
   }
 
-  const match = /^ytpanel-(fabric|folia|forge|neoforge|paper)-(.+?)-build-(.+)\.jar$/.exec(asset);
+  const match = /^YTPanel-(fabric|folia|forge|neoforge|paper)-(.+?)-(.+)\.jar$/.exec(asset);
   if(!match) {
     errors.push(`Unrecognised release jar: ${asset}`);
     continue;

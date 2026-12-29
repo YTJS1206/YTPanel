@@ -48,7 +48,7 @@ dependencies {
 shadowJar {
     configurations = [project.configurations.shadowImplementation]
 
-    archiveBaseName.set(baseName +"-build")
+    archiveBaseName.set(baseName)
     archiveClassifier.set('')
     destinationDirectory.set(file("${rootProject.projectDir}/build/libs"))
 
